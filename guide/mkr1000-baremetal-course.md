@@ -1,7 +1,7 @@
 # Bare-metal MKR1000: a self-guided course
 
 A learning course for writing your own linker script, startup code, drivers, and
-eventually a WiFi server on the Arduino MKR1000 -- **without any SDK**. The
+eventually a WiFi server on the Arduino MKR1000 -- **without any SDK** (software development kit: a vendor's ready-made libraries). The
 philosophy is Socratic: hints instead of answers. You find addresses and bit
 positions in the datasheets, you write the code, you understand every line.
 
@@ -9,9 +9,9 @@ positions in the datasheets, you write the code, you understand every line.
 
 ## Target facts you'll keep referring to
 
-- **MCU**: ATSAMD21G18A (inside the ATSAMW25 module), **Cortex-M0+** core.
+- **MCU** (microcontroller unit: processor, memory and peripherals on one chip): ATSAMD21G18A (inside the ATSAMW25 module), **Cortex-M0+** core.
 - **WiFi controller**: ATWINC1500 (also inside the ATSAMW25 module), connected
-  to the SAMD21 over SPI. This is a *separate chip*, not part of the SAMD21.
+  to the SAMD21 over SPI (Serial Peripheral Interface: a fast four-wire bus). This is a *separate chip*, not part of the SAMD21.
 - **Module variant**: the board schematic names the module
   **ATSAMW25H18-MR510PB**. The newer module datasheet DS70005460A
   (`docs/ATSAMW25-MR210PB/ATSAMW25-MR210PB-MR510PB-...-DS70005460A.pdf`)
@@ -21,22 +21,25 @@ positions in the datasheets, you write the code, you understand every line.
   datasheet in the same folder covers only the MR210PB.)
 - **Three authoritative documents** you will live in:
   1. **SAMD21 Family Datasheet** (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`)
-     -- register-level reference for clocks, GPIO, NVIC, memory map. Its
+     -- register-level reference for clocks, GPIO (general-purpose input/output: pins that software controls),
+     NVIC (Nested Vectored Interrupt Controller: the Cortex-M interrupt
+     controller), memory map. Its
      companion is the **errata** document in the same folder
      (`SAM-D21DA1-Family-Silicon-Errata-...pdf`).
   2. **Cortex-M0+ Devices Generic User Guide** (`docs/Cortex-M0/dui0662b_...pdf`)
      -- core registers, vector table layout, exception model.
-  3. **Cortex-M0+ TRM** (`docs/Cortex-M0/DDI0484C_...pdf`) -- deeper core
+  3. **Cortex-M0+ TRM** (Technical Reference Manual, `docs/Cortex-M0/DDI0484C_...pdf`) -- deeper core
      internals; secondary.
-- **Board specifics** (LED pin, crystal, etc.): `docs/ABX00004/ABX00004-schematics.pdf`
-  + `ABX00004-full-pinout.pdf`. (The schematic PDF is an image without text:
+- **Board specifics** (LED (light-emitting diode) pin, crystal, etc.): `docs/ABX00004/ABX00004-schematics.pdf`
+  + `ABX00004-full-pinout.pdf`. (The schematic PDF (Portable Document Format) is an image without text:
   you cannot search it, you have to read it.)
 - **WiFi chip specifics**: `docs/ATSAMW25-MR210PB/Atmel-42618-...Datasheet.pdf`
   and the SAM W25 software programming guide in the same folder.
 
-> Action 0: open the SAMD21 datasheet's "Memory Organization" chapter and the
-> "Physical Memory Map" figure. Write down on paper: flash base address, flash
-> size, SRAM base address, SRAM size, peripheral region base. You will need
+> Action 0: open the SAMD21 datasheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`),
+> chapter 10 "Memories", section 10.2 "Physical Memory Map" (Table 10-1).
+> Write down on paper: flash base address, flash
+> size, SRAM (static random-access memory: the working memory) base address, SRAM size, peripheral region base. You will need
 > these constants in every later module.
 
 ---
@@ -56,43 +59,43 @@ it's optional.
 | **II. The boot path**                  | 4  | Memories of the SAMD21 |
 |                                        | 5  | Vector table and Cortex-M0+ boot sequence |
 |                                        | 6  | Writing your own linker script |
-|                                        | 7  | Startup in ARM assembly (your crt0) |
-|                                        | 8  | specs files and libc |
+|                                        | 7  | Startup in ARM assembly (your crt0: C runtime zero, the code that runs before main) |
+|                                        | 8  | specs files and libc (the C standard library) |
 | **III. First hardware**                | 9  | Blink: PORT/GPIO |
 |                                        | 10 | SysTick: your first proper peripheral |
-|                                        | 11 | Real clocks (48 MHz) and a UART |
-| **IV. Going further** (needs SWD)      | 12 | Debug probes: JTAG, SWD, and using one |
+|                                        | 11 | Real clocks (48 MHz) and a UART (Universal Asynchronous Receiver/Transmitter: a simple serial port) |
+| **IV. Going further** (needs SWD)      | 12 | Debug probes: JTAG (Joint Test Action Group: an older standard debug interface), SWD (Serial Wire Debug: Arm's two-wire debug interface), and using one |
 |                                        | 13 | Writing your own bootloader |
-| **V. The big project**                 | 14 | A HAL design and the road to a WiFi server |
+| **V. The big project**                 | 14 | A HAL (Hardware Abstraction Layer: driver code that hides the registers) design and the road to a WiFi server |
 | **Appendices**                         | A  | Glossary |
-|                                        | B  | GCC flags reference |
-|                                        | C  | UART, I2C, SPI: bus protocols with practical examples |
-|                                        | D  | Designing your own PCB (open-source tools + git) |
+|                                        | B  | GCC (GNU Compiler Collection: the open-source compiler) flags reference |
+|                                        | C  | UART, I2C (Inter-Integrated Circuit: a two-wire bus for sensors), SPI: bus protocols with practical examples |
+|                                        | D  | Designing your own PCB (printed circuit board; open-source tools + git) |
 
 ---
 
 ## Module 0 -- The MKR1000 board itself
 
 The MKR1000 is **a specific product** with specific design goals. Knowing
-them saves wasted effort later (e.g. trying to do audio DSP on it, or
+them saves wasted effort later (e.g. trying to do audio DSP (digital signal processing) on it, or
 expecting onboard debug hardware).
 
 ### 0.1 What the board is, and what it's for
 
 The MKR1000 (Arduino product ID **ABX00004**) is one of the early boards in
 Arduino's **MKR family**: a 61.5 mm x 25 mm form factor designed for
-**battery-powered, WiFi-connected IoT prototypes**. The defining decisions of
+**battery-powered, WiFi-connected IoT (Internet of Things: small networked devices) prototypes**. The defining decisions of
 the design:
 
 - **A modern 32-bit ARM MCU** (SAMD21G18A) instead of the AVR found on Uno.
 - **WiFi built in**, not as a shield.
-- **A LiPo battery socket and onboard charger**, so the same board can run
-  from USB or from a single-cell battery, with charging seamless when USB is
+- **A LiPo (lithium-polymer) battery socket and onboard charger**, so the same board can run
+  from USB (Universal Serial Bus) or from a single-cell battery, with charging seamless when USB is
   plugged in.
-- **3.3 V I/O only**. No pin is 5 V tolerant: the SAMD21 datasheet's
-  absolute maximum rating for any pin is VDD + 0.6 V.
+- **3.3 V I/O (input/output) only**. No pin is 5 V tolerant: the SAMD21 datasheet's
+  absolute maximum rating for any pin is VDD + 0.6 V (VDD: the chip's supply voltage).
 - **A crypto chip** so devices can hold a unique cryptographic identity for
-  TLS / authenticated cloud connections, without bit-banging keys yourself.
+  TLS (Transport Layer Security: encrypted network connections) / authenticated cloud connections, without bit-banging keys yourself.
 
 It is positioned for: small WiFi nodes (sensors, switches, displays), learning
 embedded networking, classroom IoT projects, prototypes that may move to a
@@ -105,9 +108,9 @@ budgets (the WINC1500 by itself draws non-trivial standby current).
 Two views of the same board: how power flows, and how the chips are
 connected. Each block is documented in detail in `docs/`.
 
-![MKR1000 power path (from the schematic, sheet 2)](diagrams/mkr1000-power.svg){width=100%}
+![MKR1000 power path, simplified from the schematic (sheet 2); values left out](diagrams/mkr1000-power.svg){width=100%}
 
-![MKR1000 signal connections](diagrams/mkr1000-signals.svg){width=100%}
+![MKR1000 signal connections](diagrams/mkr1000-signals.svg){width=90%}
 
 Two details that are easy to miss when you read the schematic:
 
@@ -119,11 +122,12 @@ Two details that are easy to miss when you read the schematic:
 
 The three on-board peripherals you'll talk to from your SAMD21 firmware:
 
-- **ATWINC1500** -- the WiFi controller, on SERCOM-SPI. Module 14 of this
+- **ATWINC1500** -- the WiFi controller, on SERCOM-SPI (SERCOM: Serial Communication Interface, the SAMD21's
+  serial-bus peripheral). Module 14 of this
   course is about getting it to work.
 - **ATECC508A** -- the secure-element crypto chip, on SERCOM-I2C. Holds
-  per-device ECC private keys that never leave the chip; can sign, verify,
-  do ECDH. Designed for cloud-IoT authentication. *Not* covered in detail
+  per-device ECC (elliptic-curve cryptography) private keys that never leave the chip; can sign, verify,
+  do ECDH (Elliptic-Curve Diffie-Hellman: a method to agree on a shared key). Designed for cloud-IoT authentication. *Not* covered in detail
   here; once you have I2C working, see Appendix C.2 for where its
   documentation is (only a summary datasheet is public).
 - **MCP73830** -- the LiPo charge controller. *You do not talk to it.* It
@@ -136,14 +140,20 @@ The three on-board peripherals you'll talk to from your SAMD21 firmware:
 #### SAMD21G18A (the MCU)
 ATMEL/Microchip 32-bit Cortex-M0+ at up to 48 MHz. 256 KiB flash, 32 KiB
 SRAM. Rich peripheral set including six **SERCOM** modules (each
-configurable as UART, SPI, or I2C), three TC and three TCC
-timer/counters, a DAC, ADC, USB device, RTC. Lives inside the
+configurable as UART, SPI, or I2C), three TC (Timer/Counter) and three TCC (Timer/Counter for Control
+Applications)
+timer/counters, a DAC (digital-to-analog converter), ADC (analog-to-digital
+converter), USB device, RTC (Real-Time Counter: a timer for time of day and
+alarms). Lives inside the
 **ATSAMW25** module on the board (the metal-can shield), together with
 the WINC1500. Document: `docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`.
 
 #### ATWINC1500 (the WiFi controller)
-Microchip's IEEE 802.11 b/g/n 2.4 GHz radio + MAC + on-chip TCP/IP stack +
-TLS, with its own ARM CPU running its own firmware. The SAMD21 talks to
+Microchip's IEEE (Institute of Electrical and Electronics Engineers) 802.11
+b/g/n 2.4 GHz radio + MAC (media access control: the WiFi link layer) +
+on-chip TCP/IP (Transmission Control Protocol / Internet Protocol: the
+internet protocols) stack +
+TLS, with its own ARM CPU (central processing unit) running its own firmware. The SAMD21 talks to
 it over SPI; the WINC1500 does almost all the WiFi heavy lifting itself.
 The antenna is printed on the module's own PCB ("integral PCB antenna",
 module datasheet DS70005460A, 13.2.3). See
@@ -152,7 +162,7 @@ programming guide in the same folder.
 
 #### ATECC508A (the crypto chip)
 Microchip's secure element: stores up to 16 ECC P-256 private keys in
-tamper-resistant storage, performs ECDSA sign/verify and ECDH, has a
+tamper-resistant storage, performs ECDSA (Elliptic Curve Digital Signature Algorithm) sign/verify and ECDH, has a
 hardware random-number generator. Talks I2C. The point: a device can
 hold a unique, unclonable cryptographic identity that even your own
 firmware cannot read out. Used in cloud-IoT TLS mutual authentication.
@@ -167,7 +177,8 @@ the battery while powering the rest of the board. Datasheet in
 `docs/MCP73830/`.
 
 #### 32.768 kHz crystal (XOSC32K)
-A tiny watch-crystal on the PCB. Used by the SAMD21's DFLL48M as a
+A tiny watch-crystal on the PCB. Used by the SAMD21's DFLL48M (Digital Frequency Locked Loop, 48 MHz:
+it makes the fast clock) as a
 stable, low-jitter reference, so you can generate an accurate 48 MHz
 CPU clock and an accurate millisecond/RTC timebase. Without it you
 could still reach 48 MHz (the DFLL48M can run open-loop, or lock to
@@ -183,7 +194,7 @@ Three possible power sources:
    board that supplies 5 V.
 3. **LiPo battery on the JST socket (3.0 - 4.2 V)** -- single-cell only.
 
-A 3.3 V LDO regulator generates the rail that powers everything on the
+A 3.3 V LDO (low-dropout: a simple linear type) regulator generates the rail that powers everything on the
 board. The MCP73830 sits between USB/Vin and the LiPo socket, so:
 
 - USB + no battery: regulator runs from USB-5V, MCP73830 idle.
@@ -192,7 +203,7 @@ board. The MCP73830 sits between USB/Vin and the LiPo socket, so:
 - No USB + battery: regulator runs from the battery (3.0--4.2 V), no
   charging.
 
-The Vcc rail your firmware sees is always **3.3 V** regardless of
+The Vcc (supply voltage) rail your firmware sees is always **3.3 V** regardless of
 source. The board's **VCC pin** brings out 3.3 V (for powering external
 sensors); **5V** is brought out too but only available when USB or Vin
 is feeding the board.
@@ -210,15 +221,17 @@ Numbers below are illustrative; **confirm against
 - ~22 digital I/O pins (mix of pure GPIO and shared with peripherals).
 - 7 analog input pins routed to the SAMD21's ADC.
 - 1 true DAC output (the SAMD21 has one 10-bit DAC).
-- PWM available on many pins via TC/TCC peripherals.
-- USB device (the same port you flash through can also be a CDC serial
-  device, HID device, etc.).
+- PWM (pulse-width modulation: fast on/off switching) available on many pins via TC/TCC peripherals.
+- USB device (the same port you flash through can also be a CDC (Communications Device Class: the USB class for serial
+  ports) serial
+  device, HID (Human Interface Device: the USB class for keyboards and
+  mice) device, etc.).
 - One UART, one SPI, one I2C *brought out to the headers* -- each is
   one SERCOM configured for that role. Another SERCOM is used inside
   the module for the WiFi chip (SPI). The crypto chip shares the I2C
   bus of the header pins (Arduino's ArduinoECCX08 library talks to it
   through `Wire`, the header I2C, at address 0x60).
-- SWCLK / SWDIO debug pads (Module 12 will use these).
+- SWCLK / SWDIO (serial wire clock / serial wire data in-out) debug pads (Module 12 will use these).
 - All I/O is **3.3 V**. **No pin is 5 V tolerant.** Use a level
   shifter or a resistive divider for 5 V signals.
 
@@ -228,21 +241,23 @@ Practical project ideas matched to the board's strengths:
 
 - **WiFi sensor node**: read a sensor every minute, POST to a server,
   sleep. Battery life of weeks is achievable with careful sleep modes.
-- **Networked switch / relay**: serve a small HTTP page, control a
+- **Networked switch / relay**: serve a small HTTP (Hypertext Transfer Protocol: the web
+  protocol) page, control a
   GPIO from a browser.
-- **MQTT publisher** to a home-automation system (Home Assistant,
+- **MQTT publisher** (MQTT: a small publish/subscribe messaging protocol) to a home-automation system (Home Assistant,
   Node-RED).
 - **TLS-authenticated cloud client** using the ATECC508A for the
   private key.
 - **USB HID device** with WiFi-configurable behaviour.
-- **Test bench remote**: tiny Web UI for triggering instruments.
+- **Test bench remote**: tiny Web UI (user interface) for triggering instruments.
 
 What it is **not** the right tool for:
 
 - Anything that wants > 256 KiB code or > 32 KiB working data.
 - Audio DSP beyond toy bit-banged sound (no dedicated audio
-  peripheral; M0+ has no FPU and only software floats).
-- Video, graphics, large displays (no LCD controller, no MIPI).
+  peripheral; M0+ has no FPU (floating-point unit) and only software floats).
+- Video, graphics, large displays (no LCD (liquid-crystal display) controller,
+  no MIPI (Mobile Industry Processor Interface: camera and display links)).
 - Hard real-time control loops above a few kHz that *also* need
   WiFi -- the WINC1500's SPI traffic will jitter you.
 - Battery-powered designs needing single-digit-microamp sleep -- the
@@ -266,10 +281,10 @@ ARM Ltd. designs CPU cores; companies like Microchip (your SAMD21), ST
 Qualcomm license them and add their own peripherals. ARM splits the Cortex line
 into three classes:
 
-| Class | Examples | Architecture profile | What it's for | Has MMU? | Runs Linux? |
+| Class | Examples | Architecture profile | What it's for | Has MMU (Memory Management Unit: virtual memory hardware)? | Runs Linux? |
 |---|---|---|---|---|---|
-| **Cortex-M** (microcontroller) | M0, **M0+** (your chip), M1, M3, M4, M7, M23, M33, M55, M85 | ARMv6-M, ARMv7-M, ARMv8-M | MCUs: deterministic, low power, runs from flash | No (MPU optional) | No |
-| **Cortex-R** (real-time) | R4, R5, R7, R8, R52, R82 | ARMv7-R, ARMv8-R | Hard real-time: automotive ECUs, cellular baseband, storage controllers | MPU; some have MMU | Rarely (specialized RTOSes) |
+| **Cortex-M** (microcontroller) | M0, **M0+** (your chip), M1, M3, M4, M7, M23, M33, M55, M85 | ARMv6-M, ARMv7-M, ARMv8-M | MCUs: deterministic, low power, runs from flash | No (optional MPU: Memory Protection Unit) | No |
+| **Cortex-R** (real-time) | R4, R5, R7, R8, R52, R82 | ARMv7-R, ARMv8-R | Hard real-time: automotive ECUs (electronic control units), cellular baseband, storage controllers | MPU; some have MMU | Rarely (specialized RTOSes: real-time operating systems) |
 | **Cortex-A** (applications) | A7, A53, A55, A72, A76, A78, A510, A720 | ARMv7-A, ARMv8-A, ARMv9-A | Application processors: phones, Raspberry Pi, set-top boxes | Yes (full MMU + caches) | Yes (Linux/Android) |
 
 Inside Cortex-M, the **instruction-set** subdivision matters more than the
@@ -282,7 +297,7 @@ core number:
   optional FPU (M4F, M7F), optional DSP instructions.
 - **ARMv8-M** (M23 = "Baseline", a superset of ARMv6-M; M33, M55, M85 =
   "Mainline"): adds TrustZone-M (secure/non-secure worlds), more
-  instructions, optional Helium (MVE) vector extension on M55/M85.
+  instructions, optional Helium (MVE: M-profile Vector Extension) vector extension on M55/M85.
 
 > Practical consequence for you: code you write today for M0+ will run on any
 > larger Cortex-M, but not vice versa. A `udiv` instruction in M4 code will
@@ -292,16 +307,16 @@ core number:
 
 ### Other architectures you'll encounter in bare-metal work
 
-| Family | Vendor | Bit width | ISA style | Typical board you'd see |
+| Family | Vendor | Bit width | ISA (instruction set architecture) style | Typical board you'd see |
 |---|---|---|---|---|
 | **AVR** | Atmel (now Microchip) | 8-bit | Harvard, custom AVR ISA, ~130 instructions | Arduino Uno (ATmega328P), Arduino Mega |
 | **PIC8/16/32** | Microchip | 8/16/32-bit | Harvard, multiple families with incompatible ISAs | PICkit boards, lots of industrial |
-| **MSP430** | Texas Instruments | 16-bit | von Neumann, very low power, RISC-ish | TI LaunchPad |
+| **MSP430** | Texas Instruments | 16-bit | von Neumann, very low power, RISC-ish (RISC: reduced instruction set computer) | TI LaunchPad |
 | **8051 / MCS-51** | Originally Intel, now many vendors (Silicon Labs, NXP) | 8-bit | Harvard, 1980s ISA still in use | EFM8 LaunchPad |
 | **RISC-V** | Open ISA, many vendors (SiFive, Espressif, Bouffalo, GD32) | 32 or 64-bit | Clean modern RISC, modular extensions | ESP32-C3/C6, BL602, HiFive boards |
 | **Xtensa LX6/LX7** | Tensilica (Cadence) | 32-bit | Configurable RISC | ESP8266, ESP32 (original), ESP32-S2/S3 |
 | **AVR32 / SuperH / Blackfin / MIPS** | various | 32-bit | mostly legacy now | older embedded, set-top boxes |
-| **x86 / x86-64** | Intel, AMD | 32/64-bit | CISC | PC-class bare metal (BIOS, hobby OS dev) |
+| **x86 / x86-64** | Intel, AMD | 32/64-bit | CISC (complex instruction set computer) | PC-class (personal computer) bare metal: BIOS (Basic Input/Output System: the old PC firmware), hobby OS (operating system) dev |
 | **PowerPC (e200, e500)** | NXP, IBM | 32/64-bit | RISC | automotive (MPC57xx), older game consoles |
 
 ### Architectural axes that matter when you switch chips
@@ -314,7 +329,7 @@ Questions you have to answer again for each new chip:
    is von Neumann (unified address space) -- `const char*` to flash just works.
 2. **Word size and pointer size.** 8-bit AVRs have 16-bit pointers; 32-bit
    Cortex-M has 32-bit pointers; 64-bit Cortex-A has 64-bit pointers. Affects
-   struct layout, ABI, and how much you can sanely point at.
+   struct layout, ABI (Application Binary Interface: calling and data-layout rules), and how much you can sanely point at.
 3. **Endianness.** ARM and RISC-V are configurable but almost always **little-
    endian** in practice. Some PowerPC and older MIPS were big-endian. Matters
    for memory dumps and binary protocols.
@@ -328,7 +343,8 @@ Questions you have to answer again for each new chip:
    "bare metal" can mean "with virtual memory."
 6. **Privilege levels.** The privileged/unprivileged split is optional on
    M0+; the SAMD21 does not implement it, so all code runs privileged
-   (datasheet, "Cortex M0+ Configuration" table). Cortex-A has EL0-EL3
+   (datasheet, "Cortex M0+ Configuration" table). Cortex-A has EL0-EL3 (exception levels 0 to 3:
+   privilege levels)
    and the secure world, which is a whole subject on its own.
 7. **Toolchain triple.** `arm-none-eabi-gcc` for ARM bare metal (your
    toolchain), `avr-gcc` for AVR, `riscv64-unknown-elf-gcc` for RISC-V,
@@ -420,7 +436,8 @@ of:
 - a **C library** for freestanding/embedded use,
 - a **debugger** that speaks to a debug server like OpenOCD.
 
-There are roughly three camps: open-source GCC-based, open-source LLVM-based,
+There are roughly three camps: open-source GCC-based, open-source LLVM-based (LLVM: the compiler
+framework behind Clang),
 and commercial. This course uses only open-source tools.
 
 ### Open-source toolchains
@@ -453,7 +470,8 @@ and commercial. This course uses only open-source tools.
   `arm/arm-toolchain`, Apache-2.0 with LLVM exceptions) -- a curated LLVM +
   picolibc bundle; the main alternative to arm-none-eabi-gcc.
 - libc choice: **picolibc** (a fork/successor of newlib designed for
-  embedded; smaller, BSD-licensed). picolibc also works with GCC.
+  embedded; smaller, BSD-licensed; BSD: Berkeley Software Distribution, a permissive
+  license). picolibc also works with GCC.
 - Strengths: better diagnostics, faster compiles, often smaller code on
   modern cores, single binary targets many architectures (one `clang` does
   ARM, RISC-V, Xtensa-with-plugin, x86, ...).
@@ -463,7 +481,7 @@ and commercial. This course uses only open-source tools.
 #### Smaller / niche open-source toolchains
 - **sdcc** (Small Device C Compiler): for 8051, Z80, STM8, classic PIC. Not
   ARM.
-- **avr-gcc**: AVR fork of GCC. Bundled in Arduino IDE installations for
+- **avr-gcc**: AVR fork of GCC. Bundled in Arduino IDE (integrated development environment) installations for
   AVR-based boards (Uno, Mega).
 
 ### Proprietary / commercial toolchains
@@ -474,8 +492,8 @@ than license cost.
 
 | Toolchain | Vendor | Compiler core | Typical use |
 |---|---|---|---|
-| **Arm Compiler 6 (armclang)** | Arm Ltd. | LLVM-based, proprietary | Used in **Keil MDK** IDE. Generates very tight code. Was the dominant commercial ARM compiler. |
-| **IAR Embedded Workbench (iccarm)** | IAR Systems | proprietary | Popular for safety-critical work. Excellent debugger, certified versions for ISO 26262 / IEC 61508. |
+| **Arm Compiler 6 (armclang)** | Arm Ltd. | LLVM-based, proprietary | Used in **Keil MDK** (Microcontroller Development Kit) IDE. Generates very tight code. Was the dominant commercial ARM compiler. |
+| **IAR Embedded Workbench (iccarm)** | IAR Systems | proprietary | Popular for safety-critical work. Excellent debugger, certified versions for ISO 26262 / IEC 61508 (safety standards from ISO, the International Organization for Standardization, and IEC, the International Electrotechnical Commission). |
 | **Segger Embedded Studio + emCompiler** | Segger | based on Clang | Free for non-commercial use. Tightly integrated with J-Link. |
 | **MPLAB XC32** | Microchip | based on GCC (with proprietary additions and an optional licensed optimiser) | Microchip's official compiler for SAMD/SAME/PIC32. The unlicensed version is essentially `arm-none-eabi-gcc` for SAM parts. |
 | **TI Code Composer Studio (cl2000, cl430, ticlang)** | Texas Instruments | proprietary + Clang-based | For TI parts (MSP430, C2000, Sitara, CC13xx). |
@@ -488,11 +506,11 @@ than license cost.
   open source, the modern hobby/professional default outside the regulated
   world.
   - *Pro*: free, cross-platform, huge ecosystem, you keep your text editor.
-  - *Con*: configuration is per-project JSON; less hand-holding than vendor
+  - *Con*: configuration is per-project JSON (JavaScript Object Notation: a text data format); less hand-holding than vendor
     IDEs.
   - *Pick when*: you want a portable, scriptable, vendor-neutral setup.
-- **Neovim + clangd + DAP plugin** -- same idea as VS Code, terminal-native.
-  - *Pro*: keyboard-driven, lightest weight, works over SSH.
+- **Neovim + clangd + DAP (Debug Adapter Protocol) plugin** -- same idea as VS Code, terminal-native.
+  - *Pro*: keyboard-driven, lightest weight, works over SSH (Secure Shell: remote terminal login).
   - *Con*: you wire DAP + OpenOCD + clangd together yourself; few
     people use this setup.
   - *Pick when*: you already live in Vim/Neovim.
@@ -504,7 +522,8 @@ than license cost.
   - *Pick when*: industrial work, regulated environments, vendor demands it.
 - **STM32CubeIDE** -- Eclipse-based, ships with arm-none-eabi-gcc, free, ST
   specific.
-  - *Pro*: tight integration with STM32 BSPs; CubeMX peripheral
+  - *Pro*: tight integration with STM32 BSPs (board support packages: board-specific
+    driver glue); CubeMX peripheral
     configurator; free.
   - *Con*: Eclipse heaviness; ST-specific.
   - *Pick when*: you're working on STM32 parts.
@@ -514,7 +533,7 @@ than license cost.
     integrates with it.
   - *Con*: NetBeans heaviness; the licensed XC32 optimiser costs money.
   - *Pick when*: you want Microchip's official Harmony stack or
-    debugging-tool integration (PICkit/ICD).
+    debugging-tool integration (PICkit/ICD; ICD: In-Circuit Debugger).
 - **PlatformIO** -- package manager + build front-end over arm-none-eabi-gcc/
   others. Integrates with VS Code.
   - *Pro*: one `platformio.ini` describes the target; cross-board work is
@@ -528,7 +547,8 @@ than license cost.
 
 The libc is a separate choice from the compiler:
 
-- **newlib**: full POSIX-ish C library, large.
+- **newlib**: full POSIX-ish (POSIX: Portable Operating System Interface, the
+  Unix system interface standard) C library, large.
   - *Pro*: complete; behaves like a hosted C library; widely tested.
   - *Con*: heavy on flash, drags in a `malloc` that may be more than you
     want, and its `printf` is enormous if you enable floats.
@@ -544,7 +564,7 @@ The libc is a separate choice from the compiler:
     some locale features missing.
   - *Use when*: default for this course and almost any Cortex-M project
     that wants stdio without bloat.
-- **picolibc**: a newer, smaller, MIT-licensed embedded libc. Default in the
+- **picolibc**: a newer, smaller, MIT-licensed (a short, permissive license) embedded libc. Default in the
   Arm Toolchain for Embedded. Works with GCC too.
   - *Pro*: even smaller than newlib-nano; cleaner internals; only
     BSD-style licences (picolibc removed the few non-BSD parts it took
@@ -575,7 +595,8 @@ The libc is a separate choice from the compiler:
 - **libc**: start with none (Module 8), add newlib-nano when you need
   `printf` (Module 11).
 - **Editor**: Neovim with `clangd` (clangd targets the same files GCC compiles,
-  so you don't have to switch compilers to get LSP).
+  so you don't have to switch compilers to get LSP: Language Server Protocol, which gives
+  completion and go-to-definition).
 
 Later, as an exercise, try rebuilding the same project with `clang
 --target=arm-none-eabi` + `lld` + picolibc. Compare binary sizes and
@@ -615,14 +636,14 @@ You have two realistic options on Void Linux:
 
 | Tool | How it talks to the MCU | Needs extra hardware? |
 |---|---|---|
-| **bossac** (open source, shumatech/BOSSA) | Through the **SAM-BA bootloader** already in flash, via USB CDC (`/dev/ttyACM*`) | No |
-| **OpenOCD** | Through **SWD** (Serial Wire Debug) pins | Yes -- a CMSIS-DAP / J-Link / ST-Link probe wired to the SWD pads |
+| **bossac** (open source, shumatech/BOSSA) | Through the **SAM-BA bootloader** (SAM Boot Assistant) already in flash, via USB CDC (`/dev/ttyACM*`) | No |
+| **OpenOCD** | Through **SWD** pins | Yes -- a CMSIS-DAP (CMSIS: Cortex Microcontroller Software Interface Standard; DAP here: Debug Access Port) / J-Link / ST-Link probe wired to the SWD pads |
 
 For learning bare-metal blink without buying hardware: **use bossac**. It's
 already what Arduino uses, it is open source, and Void packages it (verify the
 exact name with `xbps-query -Rs bossa`).
 
-OpenOCD becomes valuable later when you want **single-step debugging with GDB**.
+OpenOCD becomes valuable later when you want **single-step debugging with GDB** (GNU Debugger).
 At that point you'll need an SWD probe and you'll connect it to the SWD test
 points on the MKR1000 (find them in `ABX00004-schematics.pdf`).
 
@@ -637,11 +658,17 @@ The MKR1000 ships with the SAM-BA bootloader in the first part of flash. Your
 application **cannot** start at the flash base -- it has to start where the
 bootloader hands off control.
 
-> Action: find in `flash_with_bootloader.ld` the offset where the application's
-> flash region begins. Write it down. (Hint: it'll be a small power-of-two
-> offset from the flash base. Cross-check it against the bootloader size
-> mentioned in the Atmel SAM-BA documentation or the comments in the linker
-> script itself.)
+The SAMD21 datasheet cannot tell you this address: the chip always starts
+at address 0. The address where the application begins is a choice made
+by whoever wrote the bootloader. So the sources are the bootloader's
+documentation and its own build files.
+
+> Action: in
+> `docs/Atmel-42366-SAM-BA-Bootloader-for-SAM-D21_ApplicationNote_AT07175.pdf`,
+> read section 1.2.1 "Application Constraints" and Table 2-1 "SAM-BA
+> Communication interface" (section 2.4). The MKR1000's bootloader speaks
+> both USB and UART: which row applies, and at which address must your
+> application start? Write it down.
 
 ### 3.4 Output formats: ELF, HEX, BIN -- when do you use which?
 
@@ -679,7 +706,7 @@ code, packaged differently.
 at the application's load address.
 
 - **Contains**: only the data that gets programmed -- `.isr_vector`,
-  `.text`, `.rodata`, and the LMA of `.data`. No metadata, no symbols,
+  `.text`, `.rodata`, and the LMA (load memory address: where it is stored in flash) of `.data`. No metadata, no symbols,
   no debug info, no address information at all.
 - **Size**: smallest. Exactly the size of the programmed bytes.
 - **Loadable directly?** Yes -- but the flasher has to know *where* to
@@ -695,14 +722,14 @@ at the application's load address.
 
 #### `.hex` -- the universal address-aware text format
 
-**Intel HEX format.** ASCII text. Each line is a "record":
+**Intel HEX format.** ASCII (American Standard Code for Information Interchange) text. Each line is a "record":
 ```
 :LLAAAATT[DD...DD]CC
 ```
 - `LL` = byte count of data in this record (hex).
 - `AAAA` = 16-bit address (extended addresses use record types 02/04
   to set the upper bits).
-- `TT` = record type: 00 data, 01 EOF, 04 extended linear address, etc.
+- `TT` = record type: 00 data, 01 EOF (end of file), 04 extended linear address, etc.
 - `DD..DD` = the data bytes.
 - `CC` = checksum.
 
@@ -752,7 +779,7 @@ which is what bossac is for. Pi Pico and many modern boards use UF2;
 #### A note on equivalence
 
 For the MKR1000 you can rebuild any of the three from the `.elf`. So
-in CI, **build the `.elf` once and `objcopy` it to whichever flavours
+in CI (continuous integration: automatic builds on a server), **build the `.elf` once and `objcopy` it to whichever flavours
 you need**. The reverse is not true -- a `.bin` has lost the symbol
 table and you can't get the `.elf` back from it.
 
@@ -921,9 +948,10 @@ The exact command for "chip erase" varies between OpenOCD target
 configs -- check `openocd ... -c "help"` against your target script.
 On the SAMD21 the relevant OpenOCD command is `at91samd chip-erase`.
 
-Know what a chip erase does and does not do (datasheet, DSU chapter,
+Know what a chip erase does and does not do (datasheet, DSU (Device Service Unit) chapter,
 "Chip Erase"): it erases all of flash, **including the bootloader**,
-but **not** the NVM User Row. So the `BOOTPROT` fuse keeps its value:
+but **not** the NVM (non-volatile memory: keeps data without power)
+User Row. So the `BOOTPROT` fuse keeps its value:
 if it was set, the first 8 KiB stay write-protected even though they
 are now empty.
 
@@ -973,7 +1001,7 @@ Its source is in `bootloaders/zero/` next to it.)
 - **You're actively writing/debugging code** -> `.elf` via GDB +
   OpenOCD (Path C). Edit, rebuild, `load`, step, repeat.
 - **Your tool only takes one of `.hex` or `.bin`** (some vendor
-  flashers, factory programmers, third-party JTAG GUIs) -> use what
+  flashers, factory programmers, third-party JTAG GUIs: graphical user interfaces) -> use what
   it takes. Prefer `.hex` when given the choice; the embedded load
   address is one less thing to get wrong.
 - **You're handing a binary to someone else** (factory, customer,
@@ -982,7 +1010,7 @@ Its source is in `bootloaders/zero/` next to it.)
   to what's actually programmed and verifies with a hash.
 - **You're writing a CI pipeline** -> have it always produce
   `.elf` -> `.bin` and `.hex` via `objcopy`. Archive all three. Use
-  `.bin`'s SHA256 as the build artifact identity.
+  `.bin`'s SHA256 (Secure Hash Algorithm, 256-bit: a fingerprint of the file) as the build artifact identity.
 
 The rule of thumb: **`.elf` is for humans and debuggers; `.bin` is
 for flash; `.hex` is for tools that need to know addresses without
@@ -1003,9 +1031,9 @@ space for Cortex-M parts. Roughly:
 | Region | Address range | Typical use |
 |---|---|---|
 | Code | `0x00000000`–`0x1FFFFFFF` | Flash (where execution starts) |
-| SRAM | `0x20000000`–`0x3FFFFFFF` | On-chip RAM |
+| SRAM | `0x20000000`–`0x3FFFFFFF` | On-chip RAM (random-access memory) |
 | Peripheral | `0x40000000`–`0x5FFFFFFF` | Memory-mapped peripheral registers |
-| External RAM / device / private peripheral | higher regions | Mostly unused on M0+, or used by the core's own NVIC/SysTick (PPB at `0xE0000000`) |
+| External RAM / device / private peripheral | higher regions | Mostly unused on M0+, or used by the core's own NVIC/SysTick (PPB, Private Peripheral Bus, at `0xE0000000`) |
 
 The SAMD21 places its physical memories within these regions. Confirm exact
 ranges in the datasheet's "Physical Memory Map".
@@ -1023,15 +1051,22 @@ ranges in the datasheet's "Physical Memory Map".
   live. (Initial `.data` values are *copied* from flash to SRAM by startup
   code -- they don't execute from flash.)
 
-> Action: find in the datasheet's NVM chapter the exact **page size**,
+> Action: in the SAMD21 datasheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`), section 10.2
+> (Table 10-3 "SAM D21 Flash Memory Parameters") and section 22.6.2
+> "Memory Organization" (chapter NVMCTRL: Non-Volatile Memory Controller), find the exact **page size**,
 > **pages per row** and **number of pages**. Also find the absolute flash
 > base address and confirm total size.
 
 #### 2. SRAM (volatile working memory)
 - Size: 32 KiB on the G18A. Located at the start of the SRAM region
   (`0x20000000`).
-- Contents are undefined at power-up but **survive a CPU reset** (this is the
-  property the double-tap-reset bootloader trick relies on, see Module 13).
+- Contents are undefined at power-up. What happens to them on a reset is
+  **not documented**: Table 16-2 "Effects of the Different Reset Events"
+  (SAMD21 datasheet, section 16.6.2.7) lists what each reset clears, and
+  SRAM is not in it. In practice the content survives a reset that does not
+  cut the power (reset button, software reset): Arduino's bootloader relies
+  on this for its double-tap detection (Module 13). Treat it as observed
+  behaviour, not as a guarantee.
 - Where `.data`, `.bss`, the stack, and the heap live at runtime.
 
 #### 3. NVM User Row
@@ -1039,7 +1074,8 @@ ranges in the datasheet's "Physical Memory Map".
   address (look it up -- it is *not* in the main flash array). The
   datasheet defines the first 64 bits; the rest of the row is unused.
 - Contains *user-configurable fuses*: bootloader protection size
-  (`BOOTPROT`), watchdog defaults, brown-out detector settings, EEPROM
+  (`BOOTPROT`), watchdog defaults, brown-out detector settings, EEPROM (electrically erasable programmable read-only
+  memory)
   emulation size, lock bits for flash regions.
 - Read like normal memory, written with the NVM controller (one row at a time --
   same erase-then-write rule as main flash). New values take effect only
@@ -1055,13 +1091,14 @@ ranges in the datasheet's "Physical Memory Map".
   value once you can (UART in Module 11) -- it decides how careful you
   must be with flash offsets (Module 3.5, Path A).
 
-> Action: find the **"NVM User Row Mapping"** table in the datasheet. Write
+> Action: find Table 10-7 **"NVM User Row Mapping"** (section 10.3.1) in the
+> SAMD21 datasheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`). Write
 > down the bit positions of `BOOTPROT` (bootloader protection size) and
 > `EEPROM` (EEPROM emulation size).
 
 #### 4. NVM Software Calibration Area (and serial number)
 - Another special area in the auxiliary space, written at the factory with
-  per-die calibration values: ADC linearity and bias, OSC32K calibration,
+  per-die calibration values: ADC linearity and bias, OSC32K (32 kHz internal oscillator) calibration,
   USB pad calibration, DFLL48M coarse value. Your software has to copy
   these into the matching peripheral registers itself.
 - Cannot be written.
@@ -1081,13 +1118,13 @@ ranges in the datasheet's "Physical Memory Map".
 
 #### 6. Private Peripheral Bus (PPB)
 - At `0xE0000000`. Contains the core's own registers: SysTick, NVIC, SCB
-  (System Control Block, which holds VTOR among others).
+  (System Control Block, which holds VTOR (Vector Table Offset Register) among others).
 - Documented in the **Cortex-M0+ user guide**, not the SAMD21 datasheet -- 
   because it's part of the core, not the chip.
 
 #### 7. ROM (bootrom)?
 - Unlike some larger SAM/STM32 parts, the SAMD21 does **not** have a separate
-  ROM-resident bootloader. The "SAM-BA bootloader" on the MKR1000 lives in
+  ROM-resident (read-only memory) bootloader. The "SAM-BA bootloader" on the MKR1000 lives in
   the regular flash, in the bottom 8 KiB, which the `BOOTPROT` fuse *can*
   protect (see item 3). Confirm in the datasheet that there's no factory ROM
   bootloader on this family.
@@ -1106,7 +1143,7 @@ likewise.
 Every released chip has bugs the documentation doesn't fully reflect. Microchip
 publishes a separate **SAMD21 Family Errata** document listing known silicon
 issues per die revision -- some affect peripherals you'll use (USB, DFLL,
-NVMCTRL, EIC have all had errata over the part's life). For a learning
+NVMCTRL, EIC (External Interrupt Controller) have all had errata over the part's life). For a learning
 project the impact is small; for any production work, read the errata
 **before** you trust a peripheral's documented behaviour.
 
@@ -1129,8 +1166,11 @@ Before writing any code, answer these from the Cortex-M0+ Generic User Guide
    same as the flash base on this part -- but think about how this interacts
    with the bootloader from Module 3.3. If your app is at an offset, the core
    would still try to fetch from address 0 -- unless someone tells it
-   otherwise. Look up the **VTOR** register.)
-3. List the exceptions Cortex-M0+ defines (NMI, HardFault, SVCall, PendSV,
+   otherwise. Look up the **VTOR** register.) Can VTOR point at the
+   application start address you found in Module 3.3? (`dui0662b`,
+   section 2.3.4 "Vector table" and 4.3.4 "Vector Table Offset Register":
+   which values are allowed?)
+3. List the exceptions Cortex-M0+ defines (NMI (Non-Maskable Interrupt), HardFault, SVCall, PendSV,
    SysTick) and their vector table indices.
 
 > Output of this module on paper: a numbered list of the vector table entries
@@ -1461,44 +1501,296 @@ This guide uses `startup.S`.
 This is your `crt0` equivalent for the embedded world. Concept: **crt0** ("C
 runtime zero") is the glue between "the CPU just powered on" and "`main()` can
 run as if it were a normal C function." On a hosted system crt0 is provided by
-libc and does argv/argc/exit. On bare metal, you write it. It must:
+libc and does argv/argc/exit. On bare metal, you write it. Like the linker
+script, it answers three questions:
 
-1. Provide the vector table.
-2. On reset: set the stack pointer, copy `.data` from flash to RAM, zero
-   `.bss`, (optionally call C++ static constructors -- skip for now), call
-   `main`, then spin if `main` returns.
+1. **Where does the CPU start, and with which stack?** (The vector table.)
+2. **What must be true before C code runs?** (`.data` holds its initial
+   values, `.bss` is zero.)
+3. **What happens if `main` returns, or an exception occurs that you have
+   no handler for?**
 
-### 7.1 Assembler basics for Cortex-M0+
+You will write about 40 lines. Most of them are directives. The only real
+logic is two small loops. Section 7.1 gives you the assembly language you
+need for that; 7.2 and 7.3 are the tasks.
 
-- Cortex-M0+ runs **Thumb** instructions only. Use `.syntax unified` and
-  `.thumb`.
-- Each function: `.thumb_func` directive before the label (or
-  `.type name, %function`). This marks the symbol as Thumb code, so its
-  address gets bit 0 set when you use it in the vector table or in a
-  `bx`/`blx`. Without it the vector holds an even address, and the core
-  faults when it tries to use it. (Verified with the 15.2 toolchain: without
-  either directive, `.word Reset_Handler` stores the even address.)
-- Use `.section .isr_vector, "a", %progbits` for the vector table; it has to
-  land in the section your linker script placed first.
+### 7.1 Thumb assembly on the Cortex-M0+ -- a primer
+
+The full references are the **Cortex-M0+ Generic User Guide**
+(`docs/Cortex-M0/dui0662b_cortex_m0p_dgug.pdf`, chapter 3 "The Cortex-M0+
+Instruction Set") for the instructions, and the **GNU assembler manual**
+(`info as`, section 9.4 "ARM Dependent Features"; it ships with the toolchain
+in `share/info/as.info`) for the directives and the syntax.
+
+#### Line grammar
+
+Every line is one of these, and each can have a comment at the end:
+
+```asm
+label:                      @ a name for the current address
+    instruction operands    @ one machine instruction
+    .directive arguments    @ an instruction to the assembler itself
+```
+
+- **Comments** start with `@` and run to the end of the line (`info as`,
+  9.4.2.2 "Special Characters"). In a `.S` file, C comments `/* ... */`
+  also work, because the preprocessor removes them.
+- **Careful:** the examples in Arm's user guide use `;` for comments
+  (that is Arm's own assembler). In GNU as, `;` *separates two statements*,
+  so `movs r0, #1 ; load one` gives `Error: bad instruction 'load one'`.
+- `#` in front of a number marks an immediate value: `#4`.
+- A label is just an address. `b loop` jumps to it; `.word label` stores
+  it.
+
+#### Registers
+
+The core has 16 registers of 32 bits (`dui0662b`, 2.1.3 "Core registers"):
+
+| Register | Name | Use |
+|---|---|---|
+| `r0`--`r7` | low registers | your working registers: almost all 16-bit instructions accept **only these** |
+| `r8`--`r12` | high registers | only a few instructions (`mov`, `add`, `cmp`) can use them |
+| `r13` = `sp` | stack pointer (SP) | top of the current stack |
+| `r14` = `lr` | link register (LR) | return address, written by `bl` |
+| `r15` = `pc` | program counter (PC) | address of the current instruction |
+
+Plus the APSR (Application Program Status Register) with the four **condition
+flags** N (negative), Z (zero), C (carry), V (overflow). Instructions with an
+`s` at the end (`adds`, `movs`) set them; `cmp` sets them and nothing else.
+
+#### The instructions you need
+
+You need fewer than ten. Each row names the section in `dui0662b`
+chapter 3 where you find the exact rules:
+
+| Instruction | What it does | C equivalent | Section |
+|---|---|---|---|
+| `ldr r0, =symbol` | load a 32-bit value or address (see below) | `r0 = &symbol;` | 3.4.4, `info as` 9.4.5 |
+| `ldr r3, [r1]` | load the word at the address in r1 | `r3 = *r1;` | 3.4.2 |
+| `str r3, [r1]` | store r3 at the address in r1 | `*r1 = r3;` | 3.4.2 |
+| `adds r1, r1, #4` | add a small constant (0--255), set flags | `r1 += 4;` | 3.5.1 |
+| `movs r3, #0` | set a register to a constant (0--255) | `r3 = 0;` | 3.5.5 |
+| `cmp r1, r2` | compute r1 minus r2, keep only the flags | the test in `if`/`while` | 3.5.4 |
+| `b label` | always jump | `goto label;` | 3.6.1 |
+| `bhs label` / `blo label` | jump if the last compare was "higher or same" / "lower", **unsigned** | `if (r1 >= r2) goto label;` | 3.3.6, Table 3-4 |
+| `bl label` | call a function (return address goes to LR) | `label();` | 3.6.1 |
+| `bx lr` | return from a function | `return;` | 3.6.1 |
+
+Things that surprise people coming from other CPUs (all checked with the
+15.2 toolchain):
+
+- **The `s` is not optional.** On the M0+, adding a constant to a low
+  register or moving a constant into it only exists in the form that sets
+  the flags. `add r0, r0, #4` and
+  `mov r0, #0` fail with `Error: cannot honor width suffix`; write `adds`
+  and `movs`. (`dui0662b` Table 3-7 lists which forms exist.)
+- **No post-increment.** `ldr r3, [r0], #4` (load, then add 4 to r0) is an
+  M3/M4 instruction and fails the same way. Increment the pointer with a
+  separate `adds`.
+- **Only low registers** in `ldr`/`str`: `ldr r3, [r8]` fails.
+- **Small constants only.** `movs` takes 0--255. `movs r0, #0x20000000`
+  fails with `Error: invalid immediate: 536870912 is out of range`.
+
+#### Loading an address: `ldr r0, =symbol`
+
+An instruction is 16 bits wide, so it cannot hold a 32-bit address. The
+**pseudo-instruction** `ldr r0, =symbol` solves this: the assembler stores
+the 32-bit value in a **literal pool** (a small table of words after your
+code) and emits a normal PC-relative `ldr` that loads it from there
+(`info as` 9.4.5 "Opcodes", entry `LDR`; the real instruction is `dui0662b`
+3.4.4). This is what it looks like after linking:
+
+```
+  40:  480c   ldr   r0, [pc, #48]   @ load the word at address 0x74
+  ...
+  74:  00000104  .word 0x00000104   @ the literal pool: the value of the symbol
+```
+
+The pool must be within 1020 bytes of the `ldr` (3.4.4), which is no
+problem in a file this small.
+
+#### Flags and conditional branches
+
+A loop condition always takes two instructions: `cmp` sets the flags,
+then a conditional branch reads them. Table 3-4 in `dui0662b` (3.3.6
+"Conditional execution") lists all conditions. For comparing addresses you
+need the **unsigned** ones: `hs`/`lo` (higher or same / lower). An
+address is an unsigned number; `bge`/`blt` treat the value as signed.
+
+#### Calling and returning
+
+`bl main` writes the address of the next instruction into LR and jumps.
+`main` returns with `bx lr`. The calling convention, AAPCS (Procedure Call
+Standard for the Arm Architecture, `docs/Cortex-M0/aapcs32-2026Q3.pdf`,
+6.1.1 "Core registers"), says a function may overwrite r0--r3 and r12 but
+must preserve r4--r8, r10, r11 and SP. Your startup code never needs a
+register value *after* a `bl`, so this does not affect you yet. It will in
+the RTOS course.
+
+#### Directives you need
+
+| Directive | Meaning | `info as` |
+|---|---|---|
+| `.syntax unified` | use the modern syntax (needed for `adds`/`movs` to assemble for Thumb) | 9.4.2.1, 9.4.4 |
+| `.cpu cortex-m0plus` | reject instructions this core does not have | 9.4.4 |
+| `.thumb` | generate Thumb code (the M0+ runs only Thumb) | 9.4.4 |
+| `.section .isr_vector, "a", %progbits` | put what follows into this section; `"a"` = allocatable (it takes space in memory), `%progbits` = it has contents | 7.87 |
+| `.text` | switch to the `.text` section | 7.101 |
+| `.word value` | store a 32-bit value | 7.114 |
+| `.global name` | make a symbol visible to the linker | 7.43 |
+| `.thumb_func` | the next label is a Thumb function | 9.4.4 |
+| `.weak name` | a symbol that a normal definition elsewhere may replace | 7.112 |
+| `.thumb_set alias, target` | `alias` is another name for `target`, marked as a Thumb function | 9.4.4 |
+
+About `.thumb_func`: it marks the symbol as Thumb code, so its address gets
+bit 0 set when you use it in the vector table or in a `bx`/`blx`. Without
+it the vector holds an even address, and the core faults when it tries to
+use it. (Verified with the 15.2 toolchain: without either `.thumb_func` or
+`.type name, %function`, `.word Reset_Handler` stores the even address.)
+
+#### From C to assembly: the loop pattern
+
+Do not invent assembly from nothing. Write the logic in C, then translate
+it line by line. A `while` loop always has this shape:
+
+```
+loop:
+    compare                   @ cmp
+    if finished, jump to done @ conditional branch
+    body
+    jump back to loop         @ b loop
+done:
+```
+
+Worked example (this is *not* one of your loops, but it has the same
+structure): add 1 to every word from `p` up to, not including, `end`.
+
+```c
+void add_one_to_each(unsigned int *p, unsigned int *end) {
+    while (p < end) {
+        *p = *p + 1;
+        p++;                    /* p is a word pointer: +4 bytes */
+    }
+}
+```
+
+The AAPCS puts the first argument in r0 and the second in r1:
+
+```asm
+    .thumb_func
+    .global add_one_to_each
+add_one_to_each:               @ r0 = p, r1 = end
+loop:
+    cmp  r0, r1                @ compare p with end
+    bhs  done                  @ p >= end: leave the loop
+    ldr  r2, [r0]              @ r2 = *p
+    adds r2, r2, #1            @ r2 = r2 + 1
+    str  r2, [r0]              @ *p = r2
+    adds r0, r0, #4            @ p++
+    b    loop
+done:
+    bx   lr                    @ return
+```
+
+(Tested: called from C on a 3-word array and on an empty range, it gives
+the right result.) Note that the test comes **before** the body. If
+`p == end` at the start, the body never runs. A loop that tests at the end
+(`do ... while`) would write one word outside the range.
+
+You can also let the compiler show you its version:
+`arm-none-eabi-gcc -mcpu=cortex-m0plus -O1 -S file.c -o -`. Do this only
+*after* writing your own: the compiler's code is often shorter but harder
+to read (for example, it may compute the number of words first).
+
+#### An annotated skeleton
+
+```asm
+    .syntax unified
+    .cpu cortex-m0plus
+    .thumb
+
+/* ---- vector table -------------------------------------------- */
+    .section .isr_vector, "a", %progbits
+    .word _estack                @ 0: initial SP (symbol from your linker script)
+    .word Reset_Handler          @ 1: where the CPU starts
+    @ 2..15: your list from Module 5, one .word per entry,
+    @        handler names for used entries, 0 for reserved ones
+
+/* ---- code ----------------------------------------------------- */
+    .text
+    .thumb_func
+    .global Reset_Handler
+Reset_Handler:
+    @ 1. (optional) set MSP and VTOR -- see 7.3
+    @ 2. copy .data: your loop
+    @ 3. zero .bss: your loop
+    bl   SystemInit              @ 4. clock setup (empty for now)
+    bl   main                    @ 5.
+    b    .                       @ 6. main returned: jump to this same address forever
+
+    .thumb_func
+    .weak SystemInit
+SystemInit:                      @ does nothing. A C function SystemInit replaces it
+    bx   lr
+
+    .thumb_func
+Default_Handler:                 @ every exception without its own handler ends here
+    b    .
+
+    .weak      NMI_Handler       @ one pair of lines per handler name in your table
+    .thumb_set NMI_Handler, Default_Handler
+```
+
+Read every line and explain it to yourself before you use it.
+
+#### Common error symptoms and what they mean
+
+All of these were reproduced with the 15.2 toolchain:
+
+- **`Error: cannot honor width suffix -- 'add r0,r0,#4'`** -- the M0+ has
+  no such form. Use `adds`/`movs`, no post-increment, only r0--r7 in
+  `ldr`/`str` (see "Things that surprise people" above).
+- **`Error: invalid immediate: ... is out of range`** -- the constant does
+  not fit in 8 bits. Use `ldr rX, =value`.
+- **`Error: instruction not supported in Thumb16 mode -- 'adds r0,r0,#4'`**
+  -- `.syntax unified` is missing.
+- **`Error: bad instruction '...'`** after a `;` -- a comment copied from
+  Arm's documentation. Use `@`.
+- **`warning: cannot find entry symbol Reset_Handler; defaulting to ...`**
+  -- `.global Reset_Handler` is missing, or `startup.o` is not in the link
+  command (see the Makefile pitfall at the end of this module). Treat this
+  warning as an error.
+- **`objdump -h` shows `.isr_vector` with size 0, and a section with
+  another name right after `.text`** -- the section name in `startup.S`
+  does not match the one in your linker script. The linker placed your
+  vector table as an "orphan" section somewhere else.
+- **`.isr_vector` has the right size, but `objdump -h` shows only
+  `CONTENTS, READONLY`, without `ALLOC, LOAD`** -- the `"a"` flag is
+  missing. The section is not part of the program image and is not
+  flashed.
+- **The second vector is an even number** -- `.thumb_func` is missing
+  before `Reset_Handler`.
 
 ### 7.2 The vector table
 
-It's just an array of 32-bit words. The **first word** is loaded into MSP by
-hardware at reset -- so it must be... (see Module 5 question 1, then put the
-right symbol from your linker script here). The **second word** is the address
-of your `Reset_Handler`. Words 3..N are the other exception vectors.
+It's just an array of 32-bit words. The **first word** is loaded into MSP
+(Main Stack Pointer) by hardware at reset -- so it must be... (see Module 5
+question 1, then put the right symbol from your linker script here). The
+**second word** is the address of your `Reset_Handler`. The words after
+that are the other exception vectors: take them from your list from
+Module 5.
 
 For now, point every exception except Reset at a `Default_Handler` that just
-does `b .` (infinite loop). The usual pattern: in the vector table use the
-real names (`SysTick_Handler`, ...), and in `startup.S` make each name a
-**weak** alias of `Default_Handler` (look up the `.weak` and `.thumb_set`
-directives in the GNU `as` manual). Later you override one by simply
-defining a normal (strong) function with that name in C; the linker then
-takes your function instead of the weak alias.
+does `b .` (jump to itself forever). The usual pattern: in the vector table
+use the real names (`SysTick_Handler`, ...), and in `startup.S` make each name
+a **weak** alias of `Default_Handler` (`.weak` and `.thumb_set`, see the
+skeleton). Later you override one by simply defining a normal (strong)
+function with that name in C; the linker then takes your function instead
+of the weak alias.
 
 ### 7.3 The Reset_Handler
 
-Pseudocode of what it has to do, in order:
+What it has to do, in order:
 
 ```
 Reset_Handler:
@@ -1509,25 +1801,65 @@ Reset_Handler:
     #     in its source, Module 13.2. Setting them again is harmless.)
     # 2. Copy .data from flash (_sidata) to RAM (_sdata.._edata).
     # 3. Zero .bss (_sbss.._ebss).
-    # 4. Call SystemInit (optional, for clock setup -- leave as weak stub for now).
+    # 4. Call SystemInit (optional, for clock setup -- weak empty default).
     # 5. Call main.
-    # 6. If main returns, infinite loop.
+    # 6. If main returns, loop forever.
 ```
 
-Each step is 4-8 Thumb instructions. The tricky parts:
+Do it in four steps and check each one before you go on. You cannot see
+the program run before Module 9 (blinking LED), so the checks here read
+the ELF file.
 
-- Loading a 32-bit symbol address into a register on Thumb-1 / M0+ uses
-  `ldr Rn, =symbol` (literal pool). Look this up -- it's idiomatic.
-- The copy and zero loops: M0+ has **no** post-increment addressing for
-  `ldr`/`str` (`ldr r3, [r0], #4` is an M3/M4 instruction; the assembler
-  rejects it for `cortex-m0plus`). Increment the pointer with a separate
-  `adds`, use an offset register, or use `ldm`/`stm` with write-back
-  (`ldm r0!, {r3}`). Keep loops simple.
+**Step A -- a startup that links.** Write the skeleton with only the first
+two vector table words, and a `Reset_Handler` that only does `bl main`
+and `b .`.
 
-> Action: write `startup.S`. Link it together with your `main.c` and `linker.ld`.
-> Disassemble with `arm-none-eabi-objdump -d build/main.elf` and **read every
-> instruction**. If you can't explain why each one is there, you don't
-> understand startup yet.
+> Check: `arm-none-eabi-objdump -h build/main.elf` shows `.isr_vector` with
+> size 8 and the flags `ALLOC, LOAD`, and its VMA and LMA are both the
+> application start address you found in Module 3.3 -- the address where
+> the bootloader looks for your vector table. `arm-none-eabi-objdump -s -j
+> .isr_vector build/main.elf` shows two words: the first is `_estack`, the
+> second is the address of `Reset_Handler` plus 1. (The bytes are printed in
+> memory order, and memory is little-endian: `00800020` is `0x20008000`.)
+
+**Step B -- copy `.data`.** In C, the loop is:
+
+```c
+unsigned int *src = &_sidata;   /* .data's initial values in flash (LMA) */
+unsigned int *dst = &_sdata;    /* .data in RAM (VMA) */
+while (dst < &_edata) {
+    *dst = *src;
+    dst++;
+    src++;
+}
+```
+
+Before you translate it, answer: you need three registers for three
+addresses -- which one never changes inside the loop? And which branch
+leaves the loop: `bhs` or `blo`?
+
+**Step C -- zero `.bss`.** The same pattern with one pointer, one end
+address and a register that holds 0. Write this one without looking at a C
+version first: if you can, step B made sense.
+
+> Check for B and C: give `main.c` one initialised global
+> (`int counter = 5;`, goes to `.data`) and one uninitialised global
+> (`int zeroed;`, goes to `.bss`). In `arm-none-eabi-objdump -d
+> build/main.elf`, look at the literal pool after your code: the values
+> must equal `_sidata`, `_sdata`, `_edata`, `_sbss`, `_ebss` from
+> `arm-none-eabi-nm build/main.elf`.
+
+**Step D -- the full vector table.** Add the remaining entries from your
+Module 5 list, `Default_Handler`, the weak aliases and `SystemInit`.
+
+> Check: in `arm-none-eabi-nm build/main.elf`, the handler names you did
+> not define in C appear with type `W` (weak) and all have the same address
+> as `Default_Handler`. Define `void SysTick_Handler(void) {}` in `main.c`
+> and link again: now `SysTick_Handler` has type `T` and its own address.
+
+> Action: read **every instruction** of the result in
+> `arm-none-eabi-objdump -d build/main.elf`. If you can't explain why each
+> one is there, you don't understand startup yet.
 
 > Pitfall (Makefile): in make, a *prerequisite* is not automatically a
 > *linker input*. `main.elf: main.o startup.o` only says "rebuild when
@@ -1555,12 +1887,53 @@ uses two:
   cleanly even though there's no OS.
 
 You can write your own specs file. The format is documented in the GCC
-manual, section "Spec Files" (it is also in your toolchain:
-`share/doc/gcc/Spec-Files.html`). Read the toolchain's own
-`arm-none-eabi/lib/nano.specs` as a real example. For learning, the most
-instructive specs file is one that says: "do
-not link the standard startup files, do not link the standard libraries, use my
-linker script."
+manual, section 3.21 "Specifying Subprocesses and the Switches to Pass to
+Them" (in your toolchain: `share/doc/gcc/Spec-Files.html`).
+
+#### Specs file grammar -- a primer
+
+`gcc` is only a *driver*: it runs the preprocessor, compiler, assembler and
+linker for you, and builds their command lines from named **spec strings**.
+A specs file changes these strings. It is a list of directives separated
+by blank lines:
+
+```
+%rename old_name new_name   rename an existing spec string
+*name:                      replace the spec string "name" with the
+text                        lines that follow (up to the next blank line)
+*name:                      if the text starts with '+', it is appended
++ text                      to the existing string instead
+```
+
+Some built-in spec strings (full list in the manual section above):
+`startfile` (object files at the start of the link, for example
+`crt0.o`), `lib` (libraries), `link` (options for the linker). Inside the
+text, `%`-sequences insert things: `%(name)` inserts another spec string,
+`%{opt:text}` inserts `text` only if option `-opt` is on the command line.
+
+Worked example, from the manual: add libraries before the original ones.
+
+```
+%rename lib                 old_lib
+
+*lib:
+--start-group -lgcc -lc -leval1 --end-group %(old_lib)
+```
+
+Two tools show you what a specs file does:
+
+- `arm-none-eabi-gcc -dumpspecs` prints all spec strings the driver uses
+  now. Look for `*startfile:` and `*lib:`.
+- `arm-none-eabi-gcc -### main.c -o main.elf` prints the commands the
+  driver *would* run, without running them. Compare the link line with
+  and without `--specs=...`: on the 15.2 toolchain, a plain build links
+  `crt0.o`, `-lc` and `-lgcc`; with a specs file that adds `-nostdlib`,
+  none of them appear.
+
+Read the toolchain's own `arm-none-eabi/lib/nano.specs` as a real example.
+For learning, the most instructive specs file is one that says: "do not
+link the standard startup files, do not link the standard libraries, use
+my linker script."
 
 ### 8.2 Should you write your own libc?
 
@@ -1594,13 +1967,85 @@ linker script."
 
 Once the above works, encapsulate the flags into a specs file. Make it a hard
 requirement that `arm-none-eabi-gcc --specs=./mkr1000.specs ...` produces an
-identical binary to your previous direct-flags build. Compare with `sha256sum`.
+identical binary to your previous direct-flags build.
+
+> Check: compare the two `.bin` files with `sha256sum`. If they differ, put
+> `-###` on both command lines and compare the link commands line by line.
 
 ---
 
 ## Module 9 -- From "it links" to "the LED blinks"
 
-Follow this order through the datasheet.
+Follow this order through the datasheet. First, the one C technique every
+step of this module uses.
+
+### 9.0 Reading and writing registers from C -- a primer
+
+A peripheral register is a 32-bit (sometimes 8- or 16-bit) location at a
+fixed address. In C you reach it through a pointer to that address:
+
+```c
+#include <stdint.h>      /* uint32_t; works with -ffreestanding, no libc needed */
+
+#define DSU_DID (*(volatile uint32_t *)0x41002018u)
+```
+
+Read the cast from the inside out: `0x41002018u` is a number, `(volatile
+uint32_t *)` turns it into "pointer to a 32-bit register", and the `*`
+in front makes `DSU_DID` usable like a variable.
+
+Where the address comes from: the peripheral's **base address** (SAMD21
+datasheet `docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`, Figure 9-1
+"SAM D21 Product Mapping") plus the register's
+**offset** from the chapter's "Register Summary". For this example: DSU
+(Device Service Unit) base `0x41002000` + DID offset `0x18` (section 13.13.9
+"Device Identification").
+
+**Why `volatile`:** it tells the compiler that every read and write must
+really happen, in this order. Without it, the compiler treats the address
+like normal memory. Compiled with `-O2` on the 15.2 toolchain:
+
+```c
+#define REG (*(uint32_t *)0x41004418)    /* NOT volatile */
+REG = 1; REG = 0;                        /* -> only "store 0" remains */
+while ((REG & 1u) == 0) { }              /* -> reads once, then loops forever */
+```
+
+With `volatile`, both stores and every read are in the output.
+
+**Bit operations.** Datasheet register descriptions give each field a bit
+position ("Bits 11:8 -- REVISION[3:0]"):
+
+```c
+REG |= (1u << n);          /* set bit n: read-modify-write, also writes
+                              all other bits back */
+REG &= ~(1u << n);         /* clear bit n: the same */
+if (REG & (1u << n)) { }   /* test bit n */
+x = (REG >> lo) & mask;    /* read field hi:lo: mask = (1u << width) - 1,
+                              width = hi - lo + 1 */
+REG_SET = (1u << n);       /* set bit n and nothing else: only on registers
+                              that have a SET/CLR variant */
+```
+
+Write `1u`, not `1`: `1 << 31` shifts into the sign bit of a signed `int`,
+which C does not define.
+
+Some peripherals have separate **SET**, **CLR** and **TGL** (toggle)
+registers next to the normal one (PORT has `OUTSET`, `OUTCLR`, `OUTTGL`).
+Writing a 1 there changes only that bit; writing 0 changes nothing. That
+is shorter and cannot disturb other bits.
+
+Worked example (not part of the blink, but the same technique): read the
+die revision.
+
+```c
+uint32_t did = DSU_DID;
+uint32_t revision = (did >> 8) & 0xFu;   /* Bits 11:8 -- REVISION */
+```
+
+(The 0 means revision A, 1 means B, and so on; the errata document lists
+which revisions exist. You can only *see* the value once you have a UART
+in Module 11.)
 
 ### 9.1 Find the LED
 
@@ -1617,9 +2062,11 @@ involves three subsystems you'll meet in the datasheet, in this order:
 
 1. **GCLK** (Generic Clock Controller) -- routes clock sources to generators and
    from generators to peripherals.
-2. **PM** (Power Manager) -- APB clock gates per peripheral. The PORT (GPIO)
+2. **PM** (Power Manager) -- APB (Advanced Peripheral Bus) clock gates per peripheral. The PORT (GPIO)
    peripheral sits on one of the APB buses.
-3. **SYSCTRL** -- controls the actual oscillators (OSC8M, DFLL48M, XOSC32K,
+3. **SYSCTRL** (System Controller) -- controls the actual oscillators
+   (OSC8M: internal 8 MHz oscillator; DFLL48M; XOSC32K: external 32.768 kHz
+   crystal oscillator;
    ...).
 
 For a first blink you can stay on the clock the chip uses after reset, which
@@ -1630,19 +2077,22 @@ Careful: "OSC8M" does not mean the CPU runs at 8 MHz. The Arduino
 bootloader jumps to your application *before* it changes any clocks, so
 your code starts with the reset clock configuration.
 
-> Action: in the datasheet, find:
+> Action: in the SAMD21 datasheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`), find:
 >
-> - The CPU clock frequency right after reset (look at the "Starting of
->   Clocks" section and at the OSC8M prescaler's reset value). Write it down;
+> - The CPU clock frequency right after reset (section 8.3.1 "Starting of
+>   Clocks", and the reset value of PRESC in section 17.8.9, the OSC8M
+>   register). Write it down;
 >   every delay and baud rate you compute before Module 11 depends on it.
-> - Which APB bus is the PORT peripheral on? (APBA, APBB, or APBC?)
+> - Which APB bus is the PORT peripheral on? (APBA, APBB, or APBC? Chapter
+>   16 "PM", sections 16.8.8 to 16.8.10.)
 > - Which bit of which PM register enables the clock to PORT?
-> - Is the PORT clock enabled out of reset? (Check the reset values table; if
+> - Is the PORT clock enabled out of reset? (Check Table 16-1 "Peripheral Clock Default State"; if
 >   yes, you can skip enabling it.)
 
 ### 9.3 GPIO -- the PORT peripheral
 
-> Action: open the **PORT** chapter. Find:
+> Action: open chapter 23 **"PORT"** of the SAMD21 datasheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`);
+> the registers are listed in section 23.7 "Register Summary". Find:
 >
 > - Base address of `PORT` and the layout of one group (each port A/B is one
 >   "group" with registers `DIR`, `OUT`, `OUTSET`, `OUTCLR`, `OUTTGL`,
@@ -1654,6 +2104,11 @@ A minimal sequence is roughly: set the corresponding bit in `DIRSET`, then write
 `OUTSET`/`OUTCLR` to drive the level. The `PINCFG[n]` register usually does not
 need touching for a plain output. Verify all of this in the datasheet -- don't
 trust this paragraph.
+
+> Check: compute the absolute address of `PORT` group A `DIRSET` and
+> `OUTTGL` on paper (base + group offset + register offset), then compare
+> with the address in the literal pool of your compiled code
+> (`arm-none-eabi-objdump -d build/main.elf`).
 
 ### 9.4 Delay (the bad way, on purpose)
 
@@ -1683,7 +2138,8 @@ int main(void) {
 >
 > - Did the bootloader actually hand off? (Did your binary write to the right
 >   flash offset?)
-> - Is the pin really the LED pin? (Re-check schematic.)
+> - Is the pin really the LED pin? (Re-check the schematic,
+>   `docs/ABX00004/ABX00004-schematics.pdf`, sheet 1.)
 > - Is the polarity right?
 > - Is the clock to PORT actually enabled?
 > - Use `arm-none-eabi-objdump -s -j .isr_vector` and `-d` to confirm the
@@ -1737,12 +2193,14 @@ in software -- which is what the interrupt-driven pattern below does.
 
 ### What to figure out
 
-> Action: in the Cortex-M0+ user guide's "System Timer (SysTick)" chapter, find:
+> Action: in the Cortex-M0+ Devices Generic User Guide
+> (`docs/Cortex-M0/dui0662b_cortex_m0p_dgug.pdf`), section 4.4 "System timer,
+> SysTick", find:
 >
 > - The four register names, addresses, and bit fields.
 > - What the CTRL bits do: `ENABLE`, `TICKINT`, `CLKSOURCE`. (`CLKSOURCE`
 >   = 0 selects an "external reference clock", which is optional for the
->   chip vendor. The SAMD21 datasheet's "Cortex M0+ Configuration" table
+>   chip vendor. The SAMD21 datasheet's "Cortex M0+ Configuration" table (Table 11-1)
 >   lists SysTick as present but says nothing about a reference clock, so
 >   use `CLKSOURCE = 1`, the processor clock.)
 > - The maximum reload value (it's 24-bit, so 2^24 - 1).
@@ -1778,7 +2236,17 @@ void delay_ms(uint32_t ms) {
 ```
 
 For the interrupt version: with the weak aliases from Module 7.2, defining
-`SysTick_Handler` in C is all you need. Also: SysTick
+`SysTick_Handler` in C is all you need. Two questions about the code above:
+
+- Why must `systick_ms` be `volatile`, although it is normal RAM and not a
+  register? (Look at the `while` loop in `delay_ms` from the compiler's
+  point of view: it never sees a function that changes `systick_ms`. Recall
+  the `-O2` example in 9.0.)
+- `systick_ms` overflows after 2^32 ms (about 49.7 days). Does
+  `(systick_ms - start) < ms` still work at that moment? Try it on paper with
+  8-bit numbers: start = 250, now = 4.
+
+Also: SysTick
 is a core exception, **not** an NVIC interrupt -- you don't enable it in NVIC,
 you just set TICKINT in SysTick's own CTRL register.
 
@@ -1811,9 +2279,9 @@ whether the LED still blinks at the right rate.
 
 After SysTick, in roughly increasing complexity:
 
-1. **EIC (External Interrupt Controller)** -- read a button via interrupt. Same
+1. **EIC** -- read a button via interrupt. Same
    register-poking style as PORT.
-2. **TC or TCC (Timer/Counter)** -- generate a PWM on the LED to fade it.
+2. **TC or TCC** -- generate a PWM on the LED to fade it.
    Requires GCLK setup. First find out which timer outputs can reach your
    LED pin (datasheet, "I/O Multiplexing" table), and check that this timer
    exists on the **G**18A -- the pinout PDF lists some timer outputs that
@@ -1832,43 +2300,128 @@ cases to shape it.
 
 ## Module 11 -- Real clocks and a UART
 
-This module is the bridge to the WiFi work in Module 14. You need:
+This module is the bridge to the WiFi work in Module 14. By the end you
+have:
 
-1. **48 MHz CPU clock** via the DFLL48M. The MKR1000 has a 32.768 kHz crystal
-   (XOSC32K) -- find it on the schematic. The standard recipe is:
-   `XOSC32K → GCLK1 → DFLL48M reference → DFLL48M in closed-loop mode → GCLK0
-   → CPU/AHB/APB`. Each arrow is a few register writes.
+1. **A SERCOM (serial communication interface) in UART mode** so you can
+   `printf` over the MKR1000's TX/RX (transmit/receive) pins. You will
+   debug everything after this with it.
+2. **A 48 MHz CPU clock** via the DFLL48M (digital frequency locked loop,
+   48 MHz), locked to the board's 32.768 kHz crystal.
 
-   ![SAMD21 clock path for 48 MHz](diagrams/clock-tree.svg){width=100%}
+Do them **in this order**. With the UART running first at the reset clock,
+you can print what goes wrong while you change the clocks.
 
-2. **Load the DFLL48M coarse calibration value from the NVM Software
-   Calibration Area** (Module 4 item 4) into `DFLLVAL.COARSE` before you
-   start closed-loop mode -- the DFLL48M chapter gives this sequence, so
-   the DFLL starts close to 48 MHz and locks faster. (Small datasheet
-   slip: step 1 of that sequence says "NVM User Row Mapping", but the
-   value is in the Software Calibration Area table.)
+### 11.0 How a SAMD21 peripheral chapter is organised -- a primer
+
+Every peripheral chapter in the SAMD21 datasheet
+(`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`) has the same
+structure. Using chapter 26 "SERCOM USART" as the example:
+
+| Section | What you take from it |
+|---|---|
+| 26.5 Product Dependencies | the list of things *outside* the peripheral you must set up first: 26.5.1 I/O Lines (pin multiplexing), 26.5.3 Clocks (the bus clock in the PM and a generic clock from the GCLK) |
+| 26.6.2.1 Initialization | the order of register writes before you enable the peripheral |
+| 26.7 Register Summary | offsets of all registers from the base address |
+| 26.8 Register Description | every bit field, its reset value and its **properties** |
+
+Two properties in the register descriptions decide *when* a write works:
+
+- **Enable-Protected**: the register can only be written while the
+  peripheral is disabled. "When the USART is enabled or is being enabled
+  (CTRLA.ENABLE=1), any writing attempt to these registers will be
+  discarded" (26.6.2.1). So: configure everything, enable last.
+- **Write-Synchronized**: the peripheral runs on its own clock, so a write
+  takes some cycles to arrive. Wait until the matching busy flag is clear
+  before you rely on it (section 14.3 "Register Synchronization"; for the
+  SERCOM the flags are in SYNCBUSY, 26.8.9; for the GCLK in STATUS, 15.8.2).
+
+The dependency chain is the same for every peripheral you will use:
+**PM** (bus clock on) → **GCLK** (route a clock generator to the
+peripheral) → **PORT** (give the pins to the peripheral) → the peripheral's
+own registers. Section 15.6.3.1 "Enabling a Generic Clock" and register
+CLKCTRL (15.8.3) show how a generator is routed to a peripheral.
+
+### 11.1 Step A -- one character at the reset clock
+
+Work out the facts before you write code:
+
+> Action:
+>
+> - Which pins does Arduino's "Serial1" use? (`docs/ABX00004/ABX00004-full-pinout.pdf`;
+>   it uses SERCOM5.) Then find which SERCOM5 **pads** these pins are and
+>   which peripheral function letter (A--H) selects them: datasheet
+>   Table 7-1 "PORT Function Multiplexing". Then find in 26.8.1 (CTRLA,
+>   fields TXPO/RXPO) which pad combinations are allowed for TX and RX.
+> - Which PM register and bit turns on SERCOM5's bus clock (chapter 16,
+>   sections 16.8.8 to 16.8.10)? Which generic clock ID is `GCLK_SERCOM5_CORE`
+>   (15.8.3 CLKCTRL, field ID)?
+> - Baud rate: use the **asynchronous arithmetic** formula, Table 25-2
+>   "Baud Rate Equations" (the fractional mode is mainly for auto-baud
+>   detection). Its condition says f_BAUD <= f_ref / 16. With the reset
+>   clock you found in Module 9.2, which standard baud rates (9600, 19200,
+>   115200) are possible at all? Compute BAUD for one of them, and the
+>   error with the formula below the table.
+
+Then write the init in the order of 26.6.2.1, and send one character:
+wait until the "data register empty" flag (INTFLAG.DRE, 26.8.7) is set,
+then write the character to DATA (26.8.10).
+
+> Check: wire a USB-UART (universal asynchronous receiver/transmitter)
+> adapter (CP2102/CH340/FT232, 3.3 V levels) with the MKR1000's TX to the
+> adapter's RX, and GND to GND. Open `picocom -b <baud> /dev/ttyUSB0`.
+> Send `'U'` in a loop: it is `0x55`, alternating bits, so even a wrong
+> baud rate shows *something*. Wrong characters mean a wrong BAUD or
+> clock; nothing at all means pins, PMUX or enable.
+
+### 11.2 Step B -- `printf`
+
+For `printf` you leave the no-libc setup of Module 8: link newlib-nano
+(`--specs=nano.specs`) and implement `_write` to push to your UART. This
+is a 10-line function. The other syscalls (`_sbrk`, `_close`, `_lseek`,
+`_read`, `_fstat`, `_isatty`) come either from `--specs=nosys.specs` or
+from your own stubs -- most can return -1. Your own `_write` replaces the
+stub from libnosys.
+
+> Check: `printf("DID = %08lx\r\n", (unsigned long)DSU_DID);` with the
+> register from the 9.0 primer. Now you can do the action from Module 4:
+> read the die revision.
+
+### 11.3 Step C -- 48 MHz
+
+The standard recipe is: `XOSC32K → GCLK1 → DFLL48M reference → DFLL48M in
+closed-loop mode → GCLK0 → CPU/AHB/APB`. Each arrow is a few register
+writes. The MKR1000 has the 32.768 kHz crystal (XOSC32K) -- find it on the
+schematic (`docs/ABX00004/ABX00004-schematics.pdf`, sheet 1).
+
+![SAMD21 clock path for 48 MHz](diagrams/clock-tree.svg){width=100%}
+
+Do it in this order, and print after every step:
+
+1. **XOSC32K** (17.8.6). Wait for `PCLKSR.XOSC32KRDY` (17.8.4). Print
+   "XOSC32K ready". If it never comes: check the XTALEN and EN32K bits
+   and the STARTUP field.
+2. **GCLK1** from XOSC32K (15.8.4 GENCTRL, 15.8.5 GENDIV), then route GCLK1
+   to the DFLL48M reference (CLKCTRL, ID `GCLK_DFLL48M_REF`).
 3. **NVMCTRL wait states**: at 48 MHz and 3.3 V the flash needs **1 wait
-   state** (datasheet, "NVM Characteristics", table "Maximum Operating
-   Frequency"). Set it in `NVMCTRL.CTRLB.RWS` *before* you switch the clock,
-   or the CPU will read wrong data from flash.
-4. **A SERCOM in UART mode** so you can `printf` over the MKR1000's
-   pre-broken-out TX/RX pins. The Arduino "Serial1" uses SERCOM5; find
-   its TX/RX pins in the pinout PDF, then the pad numbers in the
-   datasheet's I/O multiplexing table. For the baud rate use the
-   **asynchronous arithmetic** formula in the SERCOM-USART chapter (the
-   fractional mode is mainly for auto-baud detection).
+   state** (Table 37-42 "Maximum Operating Frequency", section 37.12 "NVM
+   Characteristics"). Set `NVMCTRL.CTRLB.RWS` (22.8.2) *before* you switch
+   the clock, or the CPU will read wrong data from flash.
+4. **DFLL48M** in closed-loop mode (17.6.7 "Digital Frequency Locked Loop
+   (DFLL48M) Operation"). Load the DFLL48M coarse calibration value from
+   the NVM Software Calibration Area (Module 4 item 4, Table 10-8) into
+   `DFLLVAL.COARSE` before you start closed-loop mode -- the DFLL48M
+   section gives this sequence, so the DFLL starts close to 48 MHz and
+   locks faster. (Small datasheet slip: step 1 of that sequence says "NVM
+   User Row Mapping", but the value is in the Software Calibration Area
+   table.) Which multiplier (DFLLMUL.MUL) gives 48 MHz from 32.768 kHz?
+5. **GCLK0** from the DFLL48M. From this moment the CPU runs at 48 MHz --
+   and your UART's f_ref changed too. Recompute BAUD *before* this step,
+   or switch the UART's clock as well.
 
-> Action: get `printf("hello\r\n")` over UART running. Wire a USB-UART adapter
-> (CP2102/CH340/FT232) to the MKR1000's TX pin and ground, open `picocom` or
-> `screen` at your chosen baud rate. You will debug everything after this
-> with it.
-
-For `printf` itself you leave the no-libc setup of Module 8: link
-newlib-nano (`--specs=nano.specs`) and implement `_write` to push to your
-UART. This is a 10-line function. The other syscalls (`_sbrk`, `_close`,
-`_lseek`, `_read`, `_fstat`, `_isatty`) come either from
-`--specs=nosys.specs` or from your own stubs -- most can return -1. Your
-own `_write` replaces the stub from libnosys.
+> Check: your SysTick blink from Module 10 now runs 48 times faster (if
+> you left LOAD unchanged), and after recomputing BAUD the UART prints
+> clean text again. Then try 115200 baud: possible now?
 
 ---
 
@@ -1894,7 +2447,8 @@ explains what you are **not** using, and what a probe would add.
 JTAG is an IEEE standard (1149.1) from the PCB-test world that ARM cores
 also use for debug; SWD is ARM's own, smaller debug interface.
 
-- **JTAG**: 4-5 wires (TCK, TMS, TDI, TDO, optional TRST). Older, more general
+- **JTAG**: 4-5 wires (TCK test clock, TMS test mode select, TDI test data
+  in, TDO test data out, optional TRST test reset). Older, more general
   (originally for boundary-scan testing of PCBs), supports daisy-chaining
   multiple chips.
 - **SWD** (Serial Wire Debug): 2 wires (SWCLK, SWDIO) + ground + reference
@@ -1970,7 +2524,7 @@ self-debug it without external hardware.
 - **The moment** you decide to (a) reclaim the bootloader's flash space, (b)
   debug a hang you can't `printf` your way out of, or (c) write your own
   bootloader (Module 13) -- get a Raspberry Pi Pico and flash it with the
-  Raspberry Pi `debugprobe` firmware. Wire SWCLK/SWDIO/GND to the MKR1000 test
+  Raspberry Pi `debugprobe` firmware. Wire SWCLK/SWDIO/GND (ground) to the MKR1000 test
   points. Use OpenOCD.
 
 ---
@@ -2032,7 +2586,7 @@ What makes a bootloader interesting are the design questions:
 2. How does the bootloader decide "should I run the app, or should I stay in
    bootloader mode and accept new firmware?" (The double-tap-reset trick on
    Arduino boards is one answer.)
-3. What transport accepts the new firmware? (USB CDC? UART? CAN?)
+3. What transport accepts the new firmware? (USB CDC? UART? CAN (Controller Area Network: a bus used in cars)?)
 4. What protocol does it speak? (SAM-BA? XMODEM? Custom?)
 5. How do you avoid bricking the board if the user pulls power mid-flash?
 
@@ -2072,9 +2626,9 @@ Before writing your own, **read** the existing MKR1000 bootloader. Sources:
 
 Hints in order of how much they spoil:
 
-1. SRAM contents are not *cleared* by a CPU reset on this chip -- they're just
-   *undefined* on power-up. A reset that doesn't cycle power leaves them
-   intact (see Module 4).
+1. SRAM contents are *undefined* on power-up, but nothing clears them on a
+   reset that doesn't cut the power. The datasheet does not promise this
+   (see Module 4); the bootloader simply relies on it, and it works.
 2. The bootloader writes a magic value at a fixed SRAM address, then waits a
    short time. If the user resets again within that window, the bootloader
    (now running again) sees the magic value still there → stay in bootloader
@@ -2169,9 +2723,9 @@ GPIO, SysTick, UART over SERCOM, 48 MHz clock.
 
 ### 14.0 Register-access hazards: volatile and memory barriers
 
-You've been writing `volatile` on register pointers since Module 4. Before you
-drive an SPI peripheral and a separate chip across it, learn what the qualifier
-does and where it isn't enough.
+You've been writing `volatile` on register pointers since Module 9.0.
+Before you drive an SPI peripheral and a separate chip across it, learn
+exactly what the qualifier promises and where it isn't enough.
 
 **`volatile`** tells the compiler: every read and every write of this object
 is observable, must happen in source order, and cannot be combined, removed,
@@ -2181,7 +2735,8 @@ or reordered relative to other `volatile` accesses. It does *not*:
   them past `volatile` ops).
 - Prevent the **CPU's bus interface** from reordering writes, completing them
   out of order, or letting a later read overtake an earlier write.
-- Make accesses **atomic** across interrupts or DMA.
+- Make accesses **atomic** across interrupts or DMA (direct memory access: hardware that
+  copies data without the CPU).
 
 On Cortex-M0+ the CPU itself is single-issue and in-order, but the
 **bus** can still have buffering. The architecture therefore asks for a
@@ -2217,14 +2772,15 @@ the *compiler* from moving memory accesses across the barrier.
 >
 > - After writing a GCLK register or a synchronised peripheral register,
 >   wait until its SYNCBUSY bit is clear (read the "Synchronization"
->   section of that peripheral).
+>   section of that peripheral in the SAMD21 datasheet, `docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`;
+>   the general rules are in section 14.3 "Register Synchronization").
 > - After writing `SCB->VTOR`, issue `DSB; ISB;` before enabling interrupts.
 > - In your bootloader-to-app jump (Module 13.4), the sequence is:
 >   write VTOR, `DSB`, set MSP, `ISB`, branch. Skipping the barriers works
 >   "most of the time", so the failure is rare and hard to find. (The Arduino
 >   bootloader skips them; it gets away with it because it jumps before
 >   it has enabled any interrupt source.)
-> - Before you raise CS at the end of an SPI transfer, wait until the last
+> - Before you raise CS (chip select) at the end of an SPI transfer, wait until the last
 >   byte has really left the shift register: the SERCOM's "transmit
 >   complete" flag (`INTFLAG.TXC`), or simply the "receive complete" flag
 >   of the last byte. Neither `volatile` nor `DSB` waits for the wire.
@@ -2237,20 +2793,27 @@ For anything wider or unaligned, disable interrupts around the access.
 ### 14.1 What the WiFi side actually looks like on this board
 
 The MKR1000's WiFi is **not** the SAMD21. The SAMD21 only speaks to the
-**ATWINC1500** WiFi controller (a separate IC inside the ATSAMW25 module) over
-**SPI**, plus a few GPIO signals: chip select, reset, IRQ from WINC to MCU, and
+**ATWINC1500** WiFi controller (a separate IC (integrated circuit) inside the ATSAMW25 module) over
+**SPI**, plus a few GPIO signals: chip select, reset, IRQ (interrupt request) from WINC to MCU, and
 optionally a chip-enable. The WINC1500 has its own ARM CPU, its own firmware,
 and its own TCP/IP stack on-chip.
 
-> Action: open `docs/ATSAMW25-MR210PB/Atmel-42618-...Datasheet.pdf` and
-> `docs/ATSAMW25-MR210PB/Atmel-42437-Software-Programming-Guide-for-SAM-W25-Xplained-Pro_UserGuide.pdf`.
-> From these and `docs/ABX00004/ABX00004-schematics.pdf` find:
+> Action: the wiring between the SAMD21 and the WINC1500 is inside the
+> module, so the board schematic and the module data sheet do not show it.
+> Arduino's board files do: open
+> `~/.arduino15/packages/arduino/hardware/samd/<version>/variants/mkr1000/variant.h`
+> (look for `SPI1` and `WINC1501`) and the pin table in `variant.cpp` next to
+> it, which maps Arduino pin numbers to PAxx/PBxx. Find:
 >
-> - Which SAMD21 SERCOM is wired to the WINC1500 SPI bus, and on which pads.
+> - Which SAMD21 SERCOM is wired to the WINC1500 SPI bus, and on which pads
+>   (check the pads against Table 7-1 of the SAMD21 datasheet,
+>   `docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`).
 > - The exact SAMD21 pins for: WINC SPI CS, WINC RESET, WINC IRQ, WINC chip
->   enable / EN. Note their polarities.
+>   enable. Note their polarities: WiFi data sheet
+>   (`docs/ATWINC15x0-MR210xB-Wi-Fi-Module-Data-Sheet-DS70005304.pdf`), Table 2-1 "Pin Description".
 > - The maximum SPI clock frequency the WINC1500 will accept (relevant for
->   SERCOM SPI baud register configuration).
+>   SERCOM SPI baud register configuration): same data sheet, section 3.6
+>   "SPI Timing Characteristics", Table 3-7.
 
 This means writing a WiFi server breaks into two layers:
 
@@ -2260,7 +2823,7 @@ This means writing a WiFi server breaks into two layers:
    Driver as **C source code** (Arduino's WiFi101 library contains a copy
    under `src/driver/`), designed exactly for this porting scenario -- 
    you supply a small platform layer (SPI transfer, GPIO control, delay,
-   interrupt hook) and they provide the rest, including the socket API.
+   interrupt hook) and they provide the rest, including the socket API (application programming interface).
 
 Talking to the WINC1500 with your own from-scratch protocol stack is a very
 large project. Use Microchip's driver: porting it *is* the educational work,
@@ -2321,7 +2884,7 @@ when the WINC1500 BSP or your application asks for it.
 
 Staged milestones, each independently verifiable:
 
-1. **SPI loopback.** Wire SERCOM MOSI to MISO with a jumper. `spi_transfer(0xA5)`
+1. **SPI loopback.** Wire SERCOM MOSI (master out, slave in) to MISO (master in, slave out) with a jumper. `spi_transfer(0xA5)`
    returns `0xA5`. (Independent of the WINC1500 -- this proves your SPI driver.)
 2. **WINC1500 power-up and chip-ID read.** Implement the minimum BSP (SPI
    transfer + reset GPIO + delay). Drive RESET low, wait, drive RESET high,
@@ -2332,7 +2895,8 @@ Staged milestones, each independently verifiable:
    be on the chip -- the MKR1000 ships with it, but version may be old. (Note:
    updating WINC firmware is itself a project -- use Arduino's WiFi101
    FirmwareUpdater as a fallback if needed, or skip until later.)
-4. **Connect to your WiFi access point.** `m2m_wifi_connect()` with SSID +
+4. **Connect to your WiFi access point.** `m2m_wifi_connect()` with SSID (service set identifier: the
+   network name) +
    password. Print "connected" callback fires. You now have a station.
 5. **TCP socket server.** Open a listening socket on port 80 with the host
    driver's `socket()`, `bind()`, `listen()` and `accept()` API. On `accept`, read
@@ -2346,7 +2910,8 @@ Staged milestones, each independently verifiable:
 ### 14.4 What if you want to go further than the on-chip stack?
 
 Optional, ambitious: the WINC1500 has a **bypass mode** where it acts as a
-plain layer-2 WiFi link and you run your own TCP/IP stack (typically **lwIP**)
+plain layer-2 WiFi link and you run your own TCP/IP stack (typically **lwIP**, lightweight IP: a small open-source
+TCP/IP stack)
 on the SAMD21. This is a much larger project and you don't need it for a
 working server -- but it's the path if you want to write your own TCP stack
 someday.
@@ -2809,12 +3374,12 @@ they re-sync per byte on the falling edge of the start bit.
 
 One byte sent on a UART line looks like this on the wire:
 
-![One UART byte on the wire, 8N1: no parity bit (an optional parity bit would sit between bit 7 and STOP)](diagrams/uart-frame.svg){width=100%}
+![One UART byte on the wire, 8N1: the character 'A' (0x41), LSB first; an optional parity bit would sit between b7 and stop](diagrams/uart-frame.svg){width=100%}
 
 - **Idle** state: line held high.
 - **Start bit**: line goes low for one bit-time -- the receiver's edge
   trigger.
-- **Data bits**: usually 8, sometimes 7 or 9. LSB transmitted first.
+- **Data bits**: usually 8, sometimes 7 or 9. LSB (least significant bit) transmitted first.
 - **Parity** (optional): even/odd/none. Almost everyone uses **none**
   ("8N1" = 8 data, no parity, 1 stop).
 - **Stop bit**: line returns high for at least one bit-time.
@@ -2827,9 +3392,9 @@ like garbage characters on screen.
 
 - Common baud rates: 9600, 19200, 38400, 57600, **115200**, 230400,
   460800, 921600. Higher than ~1 Mbps becomes flakey on long wires.
-- **TTL UART** (what the SAMD21 generates): 0--3.3 V (or 0--5 V on
+- **TTL UART** (TTL: transistor-transistor logic; what the SAMD21 generates): 0--3.3 V (or 0--5 V on
   AVR). This is what your MKR1000 puts on its TX pin.
-- **RS-232** (a *different* electrical layer carrying UART frames):
+- **RS-232** (RS: Recommended Standard; a *different* electrical layer carrying UART frames):
   +/-3 to +/-15 V, inverted. Used by old PCs. Need a level shifter
   (MAX3232 etc.) to connect TTL to RS-232.
 - **RS-485**: differential pair, multi-drop, up to ~1 km. Same UART
@@ -2843,11 +3408,13 @@ as `/dev/ttyUSB0` on Linux.
 
 - **Debug `printf`** -- the canonical use. Slow, simple, visible.
 - **MCU-to-MCU short links** between two boards you control.
-- **GPS modules, GSM modems, some sensors** -- typically NMEA or
-  AT-command protocols at 9600--115200 baud.
+- **GPS modules, GSM modems, some sensors** (GPS: Global Positioning System;
+  GSM: Global System for Mobile Communications, 2G cellular) -- typically
+  NMEA (National Marine Electronics Association: a GPS text format) or
+  AT-command (AT: "attention", the prefix of each command) protocols at 9600--115200 baud.
 - **Bluetooth modules** (HC-05/HC-06) -- UART on the MCU side,
   Bluetooth on the air side.
-- **Console of a Linux SBC** -- the Pi's debug UART, see the Linux
+- **Console of a Linux SBC (single-board computer)** -- the Pi's debug UART, see the Linux
   course Modules 6 and 7.
 
 #### Practical example: debug printf on the MKR1000
@@ -2940,9 +3507,9 @@ START | ADDR(7) | R/W(1) | ACK | DATA(8) | ACK | DATA(8) | ACK | ... | STOP
 - **7-bit address**: most common; identifies the slave. (10-bit
   addresses also exist; rare.)
 - **R/W bit**: 0 = master writes, 1 = master reads.
-- **ACK bit**: the *receiver* (slave for writes, master for reads)
+- **ACK bit** (acknowledge): the *receiver* (slave for writes, master for reads)
   pulls SDA low for one clock to acknowledge.
-- **Data bytes**: 8 bits each, MSB first, each followed by ACK from
+- **Data bytes**: 8 bits each, MSB (most significant bit) first, each followed by ACK from
   the receiver.
 - **STOP condition**: SDA rises while SCL is high.
 
@@ -2954,7 +3521,7 @@ START | ADDR | W | ACK | REG | ACK | RESTART | ADDR | R | ACK |
    DATA0 | ACK | DATA1 | ACK | ... | DATAn | NAK | STOP
 ```
 
-The master signals "last byte" with a **NAK** (not pulling SDA low
+The master signals "last byte" with a **NAK** (not acknowledge: not pulling SDA low
 on the ACK slot).
 
 #### Speeds
@@ -2973,7 +3540,7 @@ Start with 100 kHz to debug, move to 400 kHz once it works.
   LIS3DH), magnetometers, light sensors.
 - **EEPROMs**: 24Cxx family.
 - **RTCs**: DS1307, DS3231, PCF8523.
-- **Small OLED displays**: SSD1306 0.96" OLEDs.
+- **Small OLED displays** (OLED: organic light-emitting diode): SSD1306 0.96" OLEDs.
 - **Crypto chips**: the **ATECC508A on the MKR1000**.
 - **Port expanders**: MCP23017 (16 GPIO over I2C).
 
@@ -3036,7 +3603,8 @@ Steps to get a "hello" from the chip:
    look at how ArduinoECCX08 does the wake-up.)
 5. Address it: write `0x60 << 1 | 0` (write) and a **Read** command for
    the configuration zone, where the serial number is stored. Find the
-   packet layout (length byte, opcode, parameters, CRC) and the CRC
+   packet layout (length byte, opcode, parameters, CRC) and the CRC (cyclic redundancy check: an
+   error-detecting checksum)
    algorithm in the libraries above.
 6. Wait until the chip has finished the command (find in the libraries
    whether they poll or wait a fixed execution time).
@@ -3100,7 +3668,7 @@ want to read, you write dummy bytes (often `0xFF` or `0x00`).
 The four "SPI modes" describe when the bit is valid relative to the
 clock edge:
 
-| Mode | CPOL | CPHA | Idle clock | Bit valid on |
+| Mode | CPOL (clock polarity) | CPHA (clock phase) | Idle clock | Bit valid on |
 |------|------|------|------------|---------------|
 | 0 | 0 | 0 | low  | leading (rising) edge |
 | 1 | 0 | 1 | low  | trailing (falling) edge |
@@ -3117,7 +3685,7 @@ see shifted-by-half-a-bit nonsense.
 SPI is **much faster** than UART or I2C. Common ranges:
 
 - **1--10 MHz**: most sensors and displays.
-- **10--48 MHz**: SD cards, fast flash, the WINC1500 (max 48 MHz SCK
+- **10--48 MHz**: SD (Secure Digital) cards, fast flash, the WINC1500 (max 48 MHz SCK
   per its datasheet).
 - **40 MHz+**: high-end ADCs, dedicated chips. Wiring quality
   starts to matter.
@@ -3144,7 +3712,7 @@ each byte is a new command. Wrap the entire transfer in
   mode).
 - **External flash** (W25Qxx and friends).
 - **High-speed sensors** (ADXL345 in SPI mode, fast ADCs).
-- **TFT and OLED displays** (ST7735, ILI9341, SSD1351).
+- **TFT and OLED displays** (TFT: thin-film transistor, a color LCD type; ST7735, ILI9341, SSD1351).
 - **CAN controllers** (MCP2515).
 
 Short-distance only. Past a few tens of cm, signal integrity becomes a
@@ -3271,11 +3839,11 @@ machine and stores its project as files you control.
 
 | Tool | Maturity | License | File format | Strengths | Weaknesses |
 |---|---|---|---|---|---|
-| **KiCad** | Production-grade; the de-facto open-source EDA | GPLv3 | S-expressions (text) since KiCad 6+ | Huge community, vast part libraries, well-documented, native Linux, supports import from Altium/Eagle | GUI-heavy; large project files |
+| **KiCad** | Production-grade; the de-facto open-source EDA (electronic design automation: circuit and PCB design software) | GPLv3 (GNU General Public License, version 3) | S-expressions (text) since KiCad 6+ | Huge community, vast part libraries, well-documented, native Linux, supports import from Altium/Eagle | GUI-heavy; large project files |
 | **Horizon EDA** | Mature, Linux-first | GPLv3 | JSON / text | Designed for Linux power users -- keyboard-driven, monotone UI, single-database parts model, very git-friendly | Smaller part library; smaller community |
-| **LibrePCB** | Stabilising | GPLv3 | XML / text | Clean modern UI, library-versioning baked in, cross-platform | Less feature-complete than KiCad for advanced routing |
+| **LibrePCB** | Stabilising | GPLv3 | XML (Extensible Markup Language) / text | Clean modern UI, library-versioning baked in, cross-platform | Less feature-complete than KiCad for advanced routing |
 | **pcb-rnd** | Niche | GPL | text (lihata) | Continuation of gEDA PCB; very scriptable; old-school | Schematic capture is separate (gschem or sch-rnd); steeper learning curve |
-| **gEDA / gschem + PCB** | Legacy | GPL | text | Pure-CLI possible; classic Unix philosophy | Largely superseded by KiCad/pcb-rnd; minimal active development |
+| **gEDA / gschem + PCB** | Legacy | GPL | text | Pure-CLI (command-line interface) possible; classic Unix philosophy | Largely superseded by KiCad/pcb-rnd; minimal active development |
 
 **Recommendation for you, today: KiCad.** It is the safest default, has the
 largest body of online tutorials, and since KiCad 6 its files are
@@ -3299,17 +3867,17 @@ slot into a normal PCB flow:
   netlists.
   - *Pro*: mature; if you know Python you're productive immediately;
     plays well with KiCad libraries you already have.
-  - *Con*: Python syntax for hardware is less natural than a DSL; less
+  - *Con*: Python syntax for hardware is less natural than a DSL (domain-specific language); less
     structured than atopile.
   - *Pick when*: you already think in Python and want a thin code layer
     over KiCad.
-- **tscircuit** -- TypeScript/JSX (React-like) for circuit description.
+- **tscircuit** -- TypeScript/JSX (JSX: XML-like tags inside JavaScript; React-like) for circuit description.
   Toolchain runs locally despite the web-stack flavour.
   - *Pro*: familiar to web developers; component-tree model is
     expressive.
   - *Con*: newest of the four; smallest hardware-engineering community.
   - *Pick when*: you're a web developer who occasionally does hardware.
-- **PCBmodE** -- Python + JSON to SVG, then to Gerbers.
+- **PCBmodE** -- Python + JSON to SVG (Scalable Vector Graphics), then to Gerbers.
   - *Pro*: unique workflow for artistic / unusual board outlines and
     silkscreen.
   - *Con*: non-standard output path (no schematic editor); niche.
@@ -3323,15 +3891,18 @@ route: text for the schematic, GUI for the placement.
 
 - **gerbv** -- open-source Gerber viewer. Confirm your fab output before
   sending to a board house.
-- **FlatCAM** -- generate CNC G-code from Gerbers, if you ever mill PCBs at
+- **FlatCAM** -- generate CNC (computer numerical control) G-code from Gerbers, if you ever mill PCBs at
   home.
-- **OpenSCAD** + **KiCad's STEP/VRML export** -- mechanical sanity checks
+- **OpenSCAD** + **KiCad's STEP/VRML export** (STEP: Standard for the Exchange of
+  Product model data; VRML: Virtual Reality Modeling Language; both are 3D
+  model formats) -- mechanical sanity checks
   (does the PCB fit the enclosure?). FreeCAD's KiCad StepUp workbench is
   the bridge.
-- **ngspice** -- SPICE simulator. KiCad integrates with it for schematic-
+- **ngspice** -- SPICE (Simulation Program with Integrated Circuit Emphasis)
+  simulator. KiCad integrates with it for schematic-
   level simulation.
 - **kicad-cli** -- KiCad 7+ ships a real CLI (`kicad-cli`) for headless
-  ERC, DRC, plotting, and 3D export. Use it for CI pipelines.
+  ERC (electrical rules check), DRC (design rules check), plotting, and 3D export. Use it for CI pipelines.
 
 ### Putting PCB design under git
 
@@ -3442,7 +4013,7 @@ The tag is the source of truth for "this is what got built."
 
 ### Learning resources (free, no web-EDA tutorials)
 
-Prefer resources that teach concepts (signal integrity, layer stackups, BGA fanout) over ones
+Prefer resources that teach concepts (signal integrity, layer stackups, BGA (ball grid array: a chip package with solder balls underneath) fanout) over ones
 that are pure click-through KiCad demos -- though you'll want some of each.
 
 **KiCad-specific tutorials**
@@ -3452,7 +4023,7 @@ that are pure click-through KiCad demos -- though you'll want some of each.
 - **"Getting To Blinky"** by Chris Gammell -- classic free video series
   taking a complete beginner through a KiCad project.
 - **Phil's Lab** (YouTube) -- KiCad tutorials plus engineering
-  content (signal integrity, USB layout, RF). Highly recommended.
+  content (signal integrity, USB layout, RF: radio frequency). Highly recommended.
 - **"KiCad Like a Pro"** by Peter Dalmaris (Tech Explorations) -- book
   and paid course.
 - **Digi-Key's "An Intro to KiCad"** with Shawn Hymel (free YouTube
@@ -3466,7 +4037,7 @@ that are pure click-through KiCad demos -- though you'll want some of each.
   Teledyne LeCroy series on YouTube. Explains *why* PCB layout
   matters.
 - **Henry Ott's "Electromagnetic Compatibility Engineering"** -- the
-  standard EMC reference. Library / used-book purchase.
+  standard EMC (electromagnetic compatibility) reference. Library / used-book purchase.
 - **"High-Speed Digital Design: A Handbook of Black Magic"** by Howard
   Johnson -- terse, dense, classic.
 - **Rick Hartley's "How to Achieve Proper Grounding"** -- one-hour
@@ -3477,7 +4048,7 @@ that are pure click-through KiCad demos -- though you'll want some of each.
 - **Sparkfun's "PCB Basics" tutorial** -- gentle starter on terminology.
 - **Adafruit's tutorials on KiCad** -- friendly walk-throughs.
 
-**Manufacturing / DFM**
+**Manufacturing / DFM (design for manufacturing)**
 
 - **Bittele**, **JLCPCB**, **OSHPark**, **PCBWay** all publish their
   capability sheets (minimum trace/space, drill sizes, controlled-

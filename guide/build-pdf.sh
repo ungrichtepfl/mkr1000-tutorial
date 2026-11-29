@@ -113,7 +113,6 @@ build_one() {
         -V 'header-includes=\usepackage{float}\floatplacement{figure}{H}' \
         --toc \
         --toc-depth=2 \
-        --number-sections \
         -V geometry:margin=2cm \
         -V documentclass=article \
         -V linkcolor=blue \

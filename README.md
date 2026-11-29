@@ -9,6 +9,7 @@ SoC with Arm Cortex-M0 32-bit SAMD21 processor, with a ECC508 crypto-chip.
 - [ATWINC1500 - Wi-Fi controller](https://www.microchip.com/en-us/product/atwinc1500): errata DS80000909A in `docs/ATWINC1500/` (lists chip ID 1503A1; this board's WINC reads 1503A0, firmware 19.4.4)
 - [SAM D21 - MCU](https://www.microchip.com/en-us/product/atsamd21g18): family datasheet, silicon errata, SAM-BA bootloader app note (AT07175)
 - [Cortex-M0+](https://www.arm.com/products/silicon-ip-cpu/cortex-m/cortex-m0-plus): Devices Generic User Guide (DUI0662B), Technical Reference Manual (DDI0484), Software Developers Errata Notice (ARM-EPM-018879)
+- [Procedure Call Standard for the Arm Architecture (AAPCS32)](https://github.com/ARM-software/abi-aa/releases): calling convention, register use and stack rules (6.2.1: SP mod 8 = 0 at a function call); release 2026Q3 in `docs/Cortex-M0/`
 - [MCP73830 - Charge Management Controller](https://www.microchip.com/en-us/product/mcp73830)
 - [ATECC508A - Crypto Chip](https://www.microchip.com/en-us/product/atecc508a): only a summary datasheet is public (`docs/ATECC508A/`)
   - [CryptoAuthLib](https://github.com/MicrochipTech/cryptoauthlib): Microchip's driver library; reference for the command set and packet format

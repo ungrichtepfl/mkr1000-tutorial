@@ -2,12 +2,12 @@
 
 A fourth course for the same journey. In the bare-metal course you wrote
 software for a board that someone else designed. In this course you
-design and build that board yourself: a PCB that does what the Arduino
-MKR1000 does (USB, LiPo battery, WiFi, crypto chip, headers) and runs the
+design and build that board yourself: a PCB (printed circuit board) that does what the Arduino
+MKR1000 does (USB (Universal Serial Bus), LiPo (lithium polymer: a light, rechargeable cell type) battery, WiFi, crypto chip, headers) and runs the
 firmware you already wrote.
 
 Prerequisite: the bare-metal course (`guide/mkr1000-baremetal-course.md`)
-up to Module 12 (you need a working SWD probe), and its Appendix D, which
+up to Module 12 (you need a working SWD (Serial Wire Debug: the two-wire debug interface of ARM chips) probe), and its Appendix D, which
 covers KiCad, the project layout and the git workflow for PCB files. This
 course does not repeat Appendix D; it points to it.
 
@@ -26,20 +26,20 @@ order.
 
 ## Target facts you'll keep referring to
 
-- **The board you build**: a bare **ATSAMD21G18A** (the same MCU as on the
+- **The board you build**: a bare **ATSAMD21G18A** (the same MCU (microcontroller unit: processor, memory and peripherals on one chip) as on the
   MKR1000) plus a **separate WiFi module**, an **ATECC608B** crypto chip, a
   **USB-C** receptacle, a single-cell **LiPo charger**, a **3.3 V
   regulator**, a **32.768 kHz crystal**, reset, an **SWD header**, headers
-  and LEDs.
+  and LEDs (light-emitting diodes).
 - **Why not the MKR1000's module**: the MKR1000 uses an ATSAMW25 module
   (SAMD21 + ATWINC1500 + ATECC508A in one can). That module is end of
   life, so you build the same function from separate parts.
 - **Recommended WiFi module**: **ATWINC1500-MR210PB**. Digi-Key CH lists it
   as "Active" with stock. It is the same WiFi chip as on the MKR1000, so
   your WINC1500 driver work carries over. The alternative is an
-  **ESP32-C3-MINI-1** (variant -N4X) with Espressif's AT firmware over UART
+  **ESP32-C3-MINI-1** (variant -N4X) with Espressif's AT (from "attention": it takes text commands that start with "AT") firmware over UART (universal asynchronous receiver-transmitter: a simple serial interface)
   (Module 5.3 explains the trade-off).
-- **Who solders what**: the PCB fab assembles the fine-pitch parts (PCBA).
+- **Who solders what**: the PCB fab assembles the fine-pitch parts (PCBA: printed circuit board assembly).
   You hand-solder the connectors and through-hole parts.
 - **Main documents** (most are already in `docs/`):
   1. **SAM D21/DA1 Family Data Sheet** DS40001882 (local copy: revision L).
@@ -56,13 +56,13 @@ order.
      reference design to compare with. Sheet 2 is the power path.
   5. Documents you download (links in Appendix B): ATECC608B summary data
      sheet DS40002239A, MCP73831/2 data sheet DS20001984H, AP7215 and
-     AP7361C LDO data sheets, Microchip AN1914 (USB-C device port), Microchip
+     AP7361C LDO (low-dropout regulator: makes a lower, stable voltage) data sheets, Microchip AN1914 (AN: application note; USB-C device port), Microchip
      AN2648 (32.768 kHz crystals), the ESP32-C3-MINI-1 data sheet, the USB
-     2.0 specification, the USB Type-C specification Release 2.0, and the TI
+     2.0 specification, the USB Type-C specification Release 2.0, and the TI (Texas Instruments)
      BQ297xx data sheet SLUSBU9I (cell protection).
 - **Tools** (all local, all text files in git): **KiCad 10** (10.0.8 is the
   current stable release and the Void package version), `kicad-cli` for
-  ERC, DRC and all exports, **KiBot** or the **Fabrication Toolkit** for fab
+  ERC (electrical rules check: KiCad's automatic schematic check), DRC (design rules check: KiCad's automatic layout check) and all exports, **KiBot** or the **Fabrication Toolkit** for fab
   outputs, **build123d** or **CadQuery** for the enclosure, **Bambu Studio**
   or **OrcaSlicer** for your Bambu Lab **P2S**.
 
@@ -83,13 +83,13 @@ order.
 |  | 1 | The board as subsystems, and why each one exists |
 | **I. Electronics you need** | 2 | Power: USB, power path, regulator, LiPo charging and protection, heat |
 |  | 3 | Decoupling, bulk capacitors, ground planes and return paths |
-|  | 4 | Signals: pull-ups, reset, crystal, LEDs, ESD, USB pair, antenna |
+|  | 4 | Signals: pull-ups, reset, crystal, LEDs, ESD (electrostatic discharge: a static shock spark), USB pair, antenna |
 | **II. Parts** | 5 | Choosing and checking the parts |
 | **III. On the bench** | 6 | Test equipment and a phased shopping list |
 |  | 7 | Bench experiments before the PCB |
 | **IV. Design** | 8 | Schematic and ERC in KiCad |
 |  | 9 | Layout and DRC |
-|  | 10 | Fab outputs, BOM/CPL, ordering, import to Switzerland |
+|  | 10 | Fab outputs, BOM (bill of materials: the parts list)/CPL (component placement list: where each part sits), ordering, import to Switzerland |
 | **V. Build** | 11 | Hand-soldering the connectors and through-hole parts |
 |  | 12 | Bring-up: first power-on, SWD, bootloader, tests |
 | **VI. Mechanics** | 13 | An enclosure as code for the Bambu Lab P2S |
@@ -111,10 +111,10 @@ At the end of this course you hold a board that:
 - enumerates as a USB device through a USB-C receptacle,
 - runs from USB or from a single LiPo cell, and charges the cell from USB,
 - connects to WiFi,
-- has a crypto chip on I2C,
+- has a crypto chip on I2C (Inter-Integrated Circuit: a two-wire bus between chips),
 - brings the SAMD21's pins out to headers,
 - runs your bare-metal firmware from the other courses, and the Arduino
-  SAM-BA bootloader, with no or very small changes.
+  SAM-BA (SAM Boot Assistant: Microchip's bootloader for SAM chips) bootloader, with no or very small changes.
 
 The last point is a design rule, not a wish. Every pin you assign
 differently from the MKR1000 is a change in your linker script, your
@@ -129,7 +129,7 @@ your design will look like it. But four things force you to change it:
 
 1. **The ATSAMW25 module is end of life.** Inside it are three chips
    (SAMD21, ATWINC1500, ATECC508A). You place them as separate parts, so
-   you now design the connections that were inside the module: the SPI
+   you now design the connections that were inside the module: the SPI (Serial Peripheral Interface: a fast four-wire bus between chips)
    bus to the WiFi chip, its enable and reset lines, the I2C bus to the
    crypto chip, and the MCU's own support circuit.
 2. **Parts went out of stock.** The MKR1000's USB ESD protection, the
@@ -142,13 +142,13 @@ your design will look like it. But four things force you to change it:
    2.4). You will check whether that is good enough for you.
 
 You also change the connector from micro-USB to USB-C, which brings a
-new circuit (the CC resistors, Module 2.2).
+new circuit (the CC (configuration channel: USB-C pins that detect a connection) resistors, Module 2.2).
 
 ### 0.3 Keep the firmware compatible
 
 > Action: make a pin table in a text file in your repository (Markdown or
-> CSV). One row per SAMD21 pin you use: pin name (e.g. PA20), function
-> (LED, UART TX, WiFi SPI MOSI, ...), where it goes on the MKR1000, where
+> CSV (comma-separated values: a plain-text table)). One row per SAMD21 pin you use: pin name (e.g. PA20), function
+> (LED, UART TX (transmit), WiFi SPI MOSI (master out, slave in: data from the MCU to the chip), ...), where it goes on the MKR1000, where
 > it goes on your board. Sources:
 >
 > - the MKR1000 schematic sheet 1 (`docs/ABX00004/`): crystal, USB, SWD,
@@ -157,7 +157,7 @@ new circuit (the CC resistors, Module 2.2).
 >   (`docs/ATSAMW25-MR210PB/`): which SAMD21 pins go to the WINC1500 and
 >   the ATECC508A **inside** the module;
 > - your own WiFi driver code from the bare-metal course (Module 14):
->   which pins does it use for SPI, chip select, IRQ, CHIP_EN and RESET_N?
+>   which pins does it use for SPI, chip select, IRQ (interrupt request: the chip signals the MCU), CHIP_EN and RESET_N?
 >
 > Do the data sheet and your code agree? If not, find out why before you
 > go on.
@@ -167,14 +167,14 @@ in your Arduino installation:
 `~/.arduino15/packages/arduino/hardware/samd/1.8.14/bootloaders/zero/board_definitions_arduino_mkr1000.h`.
 
 > Action: in that file, find (a) which pin drives the bootloader's LED,
-> (b) which SERCOM and pins it uses for its UART, (c) which USB VID/PID
+> (b) which SERCOM (serial communication interface: the SAMD21's configurable serial block) and pins it uses for its UART, (c) which USB VID/PID (vendor ID / product ID: numbers that identify a USB device)
 > it reports. Then read `board_init.c` in the same folder: which clock
 > source does the MKR1000 build use (the `CRYSTALLESS` macro is not set
 > for the MKR1000)? What happens in that code if the 32.768 kHz crystal
 > does not oscillate? Keep the answer in mind for Module 4.3 and Module 12.
 
 The VID/PID pair in that file belongs to Arduino. Your board then
-identifies itself to your PC as an MKR1000. For a board that stays on
+identifies itself to your PC (personal computer) as an MKR1000. For a board that stays on
 your desk that is practical (the host tools recognise it). Decide for
 yourself whether that is what you want.
 
@@ -186,16 +186,16 @@ A board is a set of subsystems. Each one exists because without it
 something specific goes wrong. Learn the "something specific" for each
 block; it is what lets you judge a schematic, including your own.
 
-![Your target board: orange blocks handle power, blue blocks run at 3.3 V](diagrams/pcb-board-blocks.svg){width=80%}
+![Your target board: shaded blocks handle power, white blocks run at 3.3 V](diagrams/pcb-board-blocks.svg){width=100%}
 
 ### 1.1 USB-C receptacle
 
-**What it does**: brings in 5 V power (VBUS) and the USB data pair (D+/D-)
+**What it does**: brings in 5 V power (VBUS, bus voltage: the 5 V supply wire of USB) and the USB data pair (D+/D-)
 from your PC or a charger.
 
 **Why the extra parts**: a USB-C source keeps VBUS switched off until it
 detects a device on the CC pins. Your board tells the source "a device is
-here" with a resistor **Rd** from each CC pin to GND. Without the Rd
+here" with a resistor **Rd** (pull-down resistor) from each CC pin to GND (ground: the 0 V reference). Without the Rd
 resistors, a USB-C-to-C cable gives your board **no power at all**. The
 receptacle also has two D+ and two D- pins (for the two plug
 orientations); you connect them together. ESD protection sits right at
@@ -252,14 +252,14 @@ decoupling capacitor per supply pin, bulk capacitors, a filter for the
 analog supply (VDDANA), and a capacitor on the output of its internal
 1.2 V regulator (VDDCORE).
 
-**Without the support circuit**: random resets, wrong ADC readings, USB
+**Without the support circuit**: random resets, wrong ADC (analog-to-digital converter: measures a voltage) readings, USB
 that fails "sometimes", a chip that does not start at all (no VDDCORE
 capacitor). Module 3 explains why.
 
 ### 1.8 32.768 kHz crystal
 
 **What it does**: a precise time reference. Your clock code locks the
-48 MHz DFLL to it (bare-metal course Module 11), and the RTC counts with
+48 MHz DFLL (digital frequency-locked loop: makes 48 MHz from a slow reference) to it (bare-metal course Module 11), and the RTC (real-time counter: keeps time) counts with
 it.
 
 **Without it**: the clock is less accurate; USB in device mode needs a
@@ -269,7 +269,7 @@ crystal** before it starts (Action in 0.3).
 
 ### 1.9 Reset
 
-**What it does**: a button and an RC filter on the RESET pin.
+**What it does**: a button and an RC (resistor-capacitor) filter on the RESET pin.
 
 **Without the RC filter**: noise on the reset line can reset the chip at
 random. The data sheet calls the RC filter "critical for reliable
@@ -318,7 +318,7 @@ nothing and save hours during bring-up: a dark power LED tells you at
 once where to look.
 
 > Action: for each block above, find the matching part on the MKR1000
-> schematic (both sheets). Write the reference designator next to the
+> schematic (`docs/ABX00004/ABX00004-schematics.pdf`, both sheets). Write the reference designator next to the
 > block name in your notes (for example "charger: U1 MCP73830"). Which
 > blocks of the list have **no** part on the MKR1000?
 
@@ -344,6 +344,66 @@ You need only a few relations for this course. Learn them by heart:
 Two units to keep straight: a **unit of charge** is coulomb (C = A * s), a
 **capacitance** is farad (F = C/V). A capacitor of 10 uF charged to 5 V
 holds 50 uC.
+
+#### Reading a data sheet's electrical tables
+
+Almost every exercise in this course asks for a number from a data
+sheet's electrical tables. These tables have the same structure in
+every maker's data sheet:
+
+- **Absolute maximum ratings**: the limits beyond which the part may be
+  damaged. They are not operating values. The MCP73830 data sheet
+  (`docs/MCP73830/MCP73830-L-Data-Sheet-DS20005049E.pdf`, section 1.0)
+  says so directly: "This is a stress rating only and functional
+  operation of the device at those or any other conditions above those
+  indicated in the operational listings of this specification is not
+  implied."
+- **Operating conditions / DC characteristics**: the range in which the
+  part works as specified. Only these numbers are design values.
+- **The header above the table** sets the conditions for every row:
+  supply range, temperature range, and at which conditions the "Typ."
+  column was measured.
+- **Columns Min. / Typ. / Max.**: design with Min. and Max. "Typ." is a
+  typical part at room temperature; your part may be anywhere between
+  Min. and Max.
+- **Conditions column**: a row is valid only under its conditions. The
+  same parameter often has several rows for different conditions.
+- **Footnotes**: a small number after a value points to a note that can
+  change its meaning.
+
+**Worked example (not one of your exercises).** Question: may the
+MCP73830 charger be fed directly from USB VBUS? Open the MCP73830 data
+sheet, section 1.0:
+
+1. Header of the "DC CHARACTERISTICS" table: "all limits apply for VDD =
+   [VREG(Typical) + 0.3V] to 6V, TA = -40°C to +85°C. Typical values are
+   at +25°C". So the limits are valid for room and outdoor temperatures.
+2. Row "Input Voltage Range", symbol VDD: Min. 3.75 V, Max. 6 V.
+3. USB VBUS is 4.75 V to 5.25 V (Module 2.2). Both ends are inside
+   3.75 V to 6 V, so the charger is specified over the whole USB range.
+4. "Absolute Maximum Ratings": VDD, VBAT 7.0 V. This is the margin left
+   for a voltage spike when a cable is plugged in, not a range to use.
+5. Row "Supply Current" ISS has three lines: 0.6/2 uA (Shutdown), 500/900
+   uA (Charging), 25/50 uA (Standby; CE = VDD; CE: charge enable pin). Which line you use
+   depends on what the charger is doing.
+6. Note 1 under the table: "Not production tested. Ensured by design."
+   Rows that point to this note are not measured on every part.
+
+Common mistakes when reading these tables:
+
+| Mistake | Result |
+|---|---|
+| Using the absolute maximum as the operating limit | the part runs outside its specification, or is damaged by the next spike |
+| Using "Typ." as a limit | the design works on your bench and fails on another part or at another temperature |
+| Taking a row without reading its condition | the number is for another mode, load or temperature |
+| Ignoring the footnote marker | the value is only valid under the note's condition (example: SAMD21 Table 37-3, the "(1)" after 1.62 V) |
+
+> Check: open the SAMD21 data sheet
+> (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`), Table 37-2
+> "Absolute Maximum Ratings" and Table 37-3 "General Operating
+> Conditions". Which table gives the 3.63 V that Module 1.6 quotes, and
+> which gives a higher value? Read footnote 1 of Table 37-3: which other
+> table does it send you to, and when?
 
 ### 2.2 USB as a power source: what you may draw, and how USB-C turns on
 
@@ -374,7 +434,7 @@ section 4.4.2 "VBUS", says: the source's VBUS pin "shall remain unpowered
 removed. The source detects a sink through the CC pins: it has a pull-up
 (Rp), the sink has a pull-down (Rd), and the source measures the voltage
 of the divider. AN1914, section 2.3.1: "A UFP is required to connect both
-CC pins to GND through a Rd resistor"; Table 1 gives Rd = **5.1 kOhm**.
+CC pins to GND through a Rd resistor" (UFP: upstream facing port, the device side); Table 1 gives Rd = **5.1 kOhm**.
 With a +/-10 % resistor the device can also read the source's current
 capability; with +/-20 % it cannot.
 
@@ -406,20 +466,20 @@ cable is 10 uF in parallel with 44 Ohm." If you need more capacitance,
 
 > Action: as you draw the schematic (Module 8), keep a running sum of all
 > capacitance that is connected to VBUS when the cable goes in. Count also
-> the capacitance "visible through" the power path and the regulator (the
-> spec says this explicitly). Is your sum below 10 uF? If not, what are
+> the capacitance "visible through" the power path and the regulator (USB 2.0
+> specification, section 7.2.4.1, says this explicitly; download, Appendix B). Is your sum below 10 uF? If not, what are
 > your options?
 
 ### 2.3 The power path
 
 #### How the MKR1000 does it
 
-![MKR1000 power path (from the schematic, sheet 2)](diagrams/mkr1000-power.svg){width=100%}
+![MKR1000 power path, simplified from the schematic (sheet 2); values left out](diagrams/mkr1000-power.svg){width=100%}
 
 Open sheet 2 of the MKR1000 schematic and follow this description with
 your finger on the drawing:
 
-1. **USB switch.** Q2A and Q2B (DMP2160UFDB, a dual P-channel MOSFET) are
+1. **USB switch.** Q2A and Q2B (DMP2160UFDB, a dual P-channel MOSFET; MOSFET: metal-oxide-semiconductor field-effect transistor, a transistor switched by a voltage) are
    in series between VUSB and the 5 V node, **back to back**: their
    sources are joined, their gates are joined, and R8 (10 k) goes from
    sources to gates. Every MOSFET has a body diode between drain and source
@@ -436,7 +496,7 @@ your finger on the drawing:
 4. **5 V node.** It feeds the charger MCP73830 (VDD), the LEDs and the 5 V
    header pin.
 5. **Battery.** The JST connector J2 goes through F1 (MF-FSMF050X-2, a
-   resettable PTC fuse) to the VBAT node, which is the charger's output.
+   resettable PTC fuse; PTC: positive temperature coefficient, its resistance rises when hot) to the VBAT node, which is the charger's output.
 6. **Load switch to the LDO.** Q3A (P-channel MOSFET in an SIA817EDJ)
    connects the battery to the LDO input. Its gate is tied to the 5 V node,
    with R10 (100 k) to GND. With 5 V present the gate is high, so Q3A is
@@ -446,7 +506,7 @@ your finger on the drawing:
    through the diode.
 7. Q4A is unused (gate and source tied to GND).
 8. The "USB ID" node also goes to the micro-USB ID pin and through R9 to
-   PA18. With an OTG cable (ID pin grounded), Q2 turns on regardless of
+   PA18. With an OTG (On-The-Go: lets a USB device act as host) cable (ID pin grounded), Q2 turns on regardless of
    Q1B, so the 5 V node can feed the USB port (USB host mode). This
    reading of the circuit is an interpretation, not a statement from
    Arduino: check it yourself.
@@ -483,14 +543,15 @@ like a small resistor.
 
 > Question: with a diode-OR, at what cell voltage does your 3.3 V rail
 > start to drop? (You need the diode's forward voltage at your load
-> current from its data sheet, and the LDO dropout from 2.4.) Compare
+> current from its data sheet, and the LDO dropout from 2.4; diode and
+> MOSFET data sheets are not in `docs/`, download them for your parts.) Compare
 > with a P-MOSFET switch: what number from the MOSFET's data sheet do you
 > need instead? Pick the topology. If you copy the MKR1000's circuit,
 > check the lifecycle and stock of each transistor first (Module 5.1).
 
 ### 2.4 The 3.3 V regulator: load, dropout and heat
 
-A **linear regulator** (LDO = low-dropout regulator) makes a lower output
+A **linear regulator** such as an LDO makes a lower output
 voltage by "burning" the difference as heat in a transistor. Three
 numbers decide if an LDO fits.
 
@@ -508,7 +569,7 @@ deliver:
 - the ATECC608B: summary data sheet, "Active Power Supply Current";
 - LEDs and anything on the headers.
 
-The MKR1000's regulator is the Diodes **AP7215-33** (SOT89-3). Its data
+The MKR1000's regulator is the Diodes **AP7215-33** (SOT89-3; SOT: small outline transistor, a small package). Its data
 sheet (Rev. 1) gives 600 mA maximum output current (at VIN = 5.3 V) and a
 750 mA current limit.
 
@@ -524,14 +585,16 @@ full (the MCP73830's charge voltage) and falls during discharge towards
 
 > Exercise: (a) With 250 mV dropout, at what cell voltage does the 3.3 V
 > rail start to fall, at 100 mA load? (b) The WiFi module transmits at
-> almost 300 mA, where the data sheet gives no dropout value at all. What
+> almost 300 mA, where the AP7215 data sheet (download, Appendix B) gives
+> no dropout value at all. What
 > does that mean for your design: what can you say, and what can you not
 > say? (c) Find the lowest supply voltage at which each chip still works:
-> SAMD21 (Table 37-3; and for USB, section 37.15), ATWINC1500 (Table 3-2,
+> SAMD21 (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`: Table 37-3; and for USB,
+> section 37.15), ATWINC1500 (`docs/ATWINC15x0-MR210xB-Wi-Fi-Module-Data-Sheet-DS70005304.pdf`: Table 3-2,
 > both VBATT and VDDIO), ATECC608B (summary data sheet). Which chip sets
 > the limit? (d) Below that limit the board must not run. How does the
 > SAMD21's brown-out detector BOD33 (data sheet section 8.4 and the
-> SYSCTRL chapter) help here?
+> SYSCTRL (system controller) chapter) help here?
 
 This is a real limit of the MKR1000 design, not an exam trick: on battery,
 for a large part of the discharge, the "3.3 V" rail is not 3.3 V.
@@ -543,7 +606,8 @@ showed **0 in stock** with 44 weeks lead time; JLCPCB lists it as part
 C500795 (Extended), stock not readable. A part you cannot buy is not an
 option, so check again before you decide.
 
-> Question: the ATWINC1500 VBATT pin accepts 3.0 V to 4.2 V (Table 3-2).
+> Question: the ATWINC1500 VBATT pin accepts 3.0 V to 4.2 V
+> (`docs/ATWINC15x0-MR210xB-Wi-Fi-Module-Data-Sheet-DS70005304.pdf`, Table 3-2).
 > That is the voltage range of a LiPo cell. What would change if you fed
 > VBATT from the power-path output (battery or 5 V) instead of the 3.3 V
 > rail? Look at the maximum rating of VBATT (Table 3-1) and at what the
@@ -560,13 +624,13 @@ and its junction temperature is
 
 TJ = TA + P * thetaJA
 
-where thetaJA is the thermal resistance from junction to ambient air in
+where TA is the ambient temperature and thetaJA is the thermal resistance from junction to ambient air in
 °C/W (the same formula as in SAMD21 data sheet section 37.2.2).
 
 > Exercise: on USB, the MKR1000 feeds the AP7215 from 5 V through a
 > Schottky diode. Take VIN = 4.7 V (look up the real forward voltage of
 > your diode). Compute P at 50 mA (idle) and at 300 mA (WiFi transmitting).
-> The AP7215 data sheet gives thetaJA = 173 °C/W for SOT89-3, measured on
+> The AP7215 data sheet (download, Appendix B) gives thetaJA = 173 °C/W for SOT89-3, measured on
 > a single-sided board with "minimum recommended pad layout". What TJ do
 > you get at 25 °C ambient? Compare with the maximum junction temperature
 > in the data sheet. WiFi transmits in short bursts, so the average power
@@ -596,12 +660,14 @@ The MCP73831 (DS20001984H, section 5.1.2) uses the same form of equation.
 
 ![The MCP73830 with its programming resistor, capacitors and charge LED (pin numbers from the data sheet)](diagrams/pcb-sch-charger.svg){width=85%}
 
-> Exercise: on the MKR1000 schematic sheet 2, read the value of R3 on the
-> PROG pin. Which charge current does the MKR1000 use? Then: the data
-> sheet, section 6.1.1.1, says the preferred fast-charge current is below
+> Exercise: on the MKR1000 schematic (`docs/ABX00004/ABX00004-schematics.pdf`) sheet 2, read the
+> value of R3 on the PROG pin. Which charge current does the MKR1000 use?
+> Then: the MCP73830 data sheet (`docs/MCP73830/MCP73830-L-Data-Sheet-DS20005049E.pdf`),
+> section 6.1.1.1, says the preferred fast-charge current is below
 > the "1C rate" (C = the cell's capacity in mAh, so 1C for a 1000 mAh cell
 > is 1000 mA), and asks you to use the cell maker's value. Pick the cell
-> you want to use, find its data sheet, and choose RPROG.
+> you want to use, find its data sheet (from the cell maker), and choose
+> RPROG.
 
 The charger is also a linear device: it burns (VDD - VBAT) * I as heat.
 The worst case, section 6.1.1.3, Equation 6-1, is the moment the charger
@@ -609,9 +675,9 @@ switches from preconditioning to constant current, when the cell voltage
 is lowest.
 
 > Exercise: compute the worst-case power for your IREG with VDD = 5.25 V
-> (USB maximum) and the preconditioning threshold of your variant (DC
-> characteristics table, "Precondition Voltage Threshold Ratio" times
-> 4.2 V). The data sheet says that 0.55 W in the 2x2 TDFN package gives
+> (USB maximum) and the preconditioning threshold of your variant (MCP73830 data sheet, `docs/MCP73830/MCP73830-L-Data-Sheet-DS20005049E.pdf`,
+> section 1.0, DC (direct current) characteristics table, "Precondition Voltage Threshold Ratio" times
+> 4.2 V). The data sheet says that 0.55 W in the 2x2 TDFN (thin dual flat no-lead: pads under the edges, no legs) package gives
 > about +10.45 °C with an infinite heat sink, but +50.1 °C "in the worst
 > case (minimum PCB copper, natural convection)". What do you learn for
 > the layout (section 6.2 shows a layout with vias in the thermal pad)?
@@ -622,12 +688,12 @@ Other details from the data sheet to check in your design:
   while charging and is high-impedance when done or when no battery is
   present. It can drive an LED directly (sink current: 16 mA typical, 30 mA
   maximum).
-- **CE** (charge enable): connect it so the charger is enabled. Could the
+- **CE**: connect it so the charger is enabled. Could the
   MCU control it instead? What would that give you (Question in 2.2)?
 - **Input capacitor, output capacitor**: section 6.1.1.3 recommends at
   least 1 uF on VBAT and gives voltage ratings for both capacitors.
 - **Input over-voltage**: section 6.1.1.2 asks for transient protection on
-  a hot-pluggable input such as USB, and shows a TVS diode in Figure 6-3.
+  a hot-pluggable input such as USB, and shows a TVS (transient voltage suppressor: a diode that absorbs voltage spikes) diode in Figure 6-3.
 - **No temperature input.** Neither the MCP73830 nor the MCP73831 has a
   pin for a thermistor in the cell (check their pin tables). The charger
   cannot know if the cell is too cold or too hot to charge. This is one
@@ -636,7 +702,7 @@ Other details from the data sheet to check in your design:
 ### 2.6 Over-discharge: the problem the MKR1000 leaves to you
 
 On both sheets of the MKR1000 schematic there is **no under-voltage
-cut-off and no protection IC**. The battery side has only:
+cut-off and no protection IC** (integrated circuit: a chip). The battery side has only:
 
 - **F1**, a resettable PTC fuse, against over-current;
 - the MCP73830's "Integrated Reverse Discharge Protection" (data sheet
@@ -662,7 +728,7 @@ protection circuit could not be verified.
 You have three ways to solve it. Pick one (or combine them):
 
 1. **A protected cell.** Many LiPo cells are sold with a small protection
-   circuit board (PCM) welded to the cell, under the tape. Check the cell's
+   circuit board (PCM: protection circuit module) welded to the cell, under the tape. Check the cell's
    data sheet: does it state a protection circuit, and at what voltage
    does it cut off? If the shop cannot tell you, assume there is none.
 2. **A protection IC on your board.** Example: the TI **BQ2970** family
@@ -672,7 +738,7 @@ You have three ways to solve it. Pick one (or combine them):
    differ in thresholds; section 4, "Device Comparison Table", lists for
    example the **BQ29700**: over-charge detection 4.275 V, over-discharge
    detection 2.800 V. Section 9.2 shows the typical application. The
-   package is a 1.5 mm x 1.5 mm WSON-6, so the fab must assemble it.
+   package is a 1.5 mm x 1.5 mm WSON-6 (a tiny package with pads underneath, no legs), so the fab must assemble it.
    Whether JLCPCB stocks it was not checked.
 3. **Firmware.** Measure the battery voltage (a divider to an ADC pin) and
    put the board into its deepest sleep below a threshold. This helps, but
@@ -682,8 +748,8 @@ You have three ways to solve it. Pick one (or combine them):
 
 > Question: for option 3, a resistor divider from the cell to the ADC
 > draws current all the time. With two 1 MOhm resistors, how much? Is that
-> a problem? What does the SAMD21 data sheet (ADC chapter and Table 37-25
-> onwards) say about the source impedance the ADC can handle? How could a
+> a problem? What does the SAMD21 data sheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`, chapter 33 "ADC"
+> and Table 37-25 onwards) say about the source impedance the ADC can handle? How could a
 > MOSFET switch the divider on only for a measurement?
 
 > Question: for option 2, the protection IC sits between the cell and
@@ -727,7 +793,8 @@ board (read the notes under the table); your board is different.
 
 > Question: which three parts on your board get warm? For each, find the
 > package, the thermal resistance in its data sheet, and the board it was
-> measured on.
+> measured on. (MCP73830: `docs/MCP73830/MCP73830-L-Data-Sheet-DS20005049E.pdf`, section 6.1.1.3;
+> the others are not in `docs/`, see Appendix B.)
 
 ---
 
@@ -754,7 +821,7 @@ What goes wrong without it, or with a capacitor that is too far away:
 - the ADC readings are noisy (the analog supply carries the digital
   noise);
 - fast signals (USB, SPI) see noise on their reference and give errors;
-- the board radiates more (EMC) and is more sensitive to noise from
+- the board radiates more (EMC: electromagnetic compatibility, about noise a device sends out and picks up) and is more sensitive to noise from
   outside.
 
 ### 3.2 A real capacitor is not just a capacitor
@@ -789,9 +856,9 @@ frequencies. That is why the SAMD21 checklist asks for both.
 
 The SAMD21 has four kinds of supply pins (data sheet section 8.2.1):
 
-- **VDDIO**: I/O lines, OSC8M and XOSC;
+- **VDDIO**: I/O (input/output) lines, OSC8M (the internal 8 MHz oscillator) and XOSC (external multipurpose crystal oscillator);
 - **VDDIN**: I/O lines and the internal regulator;
-- **VDDANA**: I/O lines and the analog parts (ADC, AC, DAC, PTC, the
+- **VDDANA**: I/O lines and the analog parts (ADC, AC (analog comparators), DAC (digital-to-analog converter), PTC (Peripheral Touch Controller: touch sensing, not the PTC fuse), the
   32 kHz oscillators);
 - **VDDCORE**: the **output** of the internal regulator (about 1.2 V). It
   gets a capacitor and nothing else. Table 37-18 note: "Supplying any
@@ -818,7 +885,8 @@ The values in Table 45-1 are marked "typical examples".
 
 ![SAMD21 supply pins: one capacitor per pin, a filter for VDDANA, and a capacitor on VDDCORE (the TQFP48 has more than one VDDIO and GND pin; the drawing shows the structure, not the pin count)](diagrams/pcb-sch-mcu-power.svg){width=100%}
 
-> Action: from the pinout in section 5.2/5.3 (SAM D21G, 48 pins), list
+> Action: from the pinout in the SAMD21 data sheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`),
+> section 5.2/5.3 (SAM D21G, 48 pins), list
 > every supply and ground pin with its number. For each supply pin,
 > decide its capacitor (value, size, voltage rating, dielectric) and write
 > it into your pin table. Then decide: do you use the ferrite bead on
@@ -827,7 +895,7 @@ The values in Table 45-1 are marked "typical examples".
 > result with what the MKR1000 does (sheet 1 and 2; parts of it are inside
 > the ATSAMW25 module, so not everything is visible).
 
-A detail worth knowing: Table 7-6 "GPIO Clusters" shows which I/O pins
+A detail worth knowing: Table 7-6 "GPIO Clusters" (GPIO: general-purpose input/output, a normal digital pin) shows which I/O pins
 take their current through which supply pin pair. Table 37-2 limits the
 current per cluster (46 mA source, 65 mA sink). If you drive LEDs or
 other loads from pins, this is where you check that one supply pin is
@@ -895,7 +963,7 @@ ground (Module 9.2).
 
 > Action: watch Rick Hartley's talk "How to Achieve Proper Grounding"
 > (link in Appendix B). Then read Texas Instruments SZZA009 "PCB Design
-> Guidelines For Reduced EMI". After that, look at the MKR1000 (the real
+> Guidelines For Reduced EMI" (EMI: electromagnetic interference, unwanted electrical noise). After that, look at the MKR1000 (the real
 > board, with a magnifier): can you see where the ground copper is?
 
 ---
@@ -904,7 +972,7 @@ ground (Module 9.2).
 
 ### 4.1 Pull-up and pull-down resistors
 
-A CMOS input that is connected to nothing **floats**: its voltage is not
+A CMOS (complementary metal-oxide-semiconductor: the transistor technology of most chips) input that is connected to nothing **floats**: its voltage is not
 defined, it picks up noise, and it can sit half-way between low and high,
 where the input stage draws extra current. A **pull-up** (resistor to the
 supply) or **pull-down** (resistor to ground) gives the line a defined
@@ -924,7 +992,7 @@ Where your board needs them, and why:
   off until the firmware is ready.
 - **WiFi SPI configuration.** Table 2-1, SPI_CFG: "Tie to VDDIO through a
   1 MOhm resistor to enable the SPI interface."
-- **I2C.** SDA and SCL are open-drain: devices only pull low, a resistor
+- **I2C.** SDA (serial data) and SCL (serial clock) are open-drain: devices only pull low, a resistor
   pulls high. The bare-metal course, Appendix C.2, explains the trade-off
   (too weak: slow edges; too strong: too much current). Choose the value
   from the rise time: the bus capacitance C (pins plus traces) and the
@@ -936,7 +1004,8 @@ Where your board needs them, and why:
 - **SWCLK.** Section 45.7: "a pull-up resistor on the SWCLK pin is critical
   for reliable operations."
 
-> Exercise: Table 45-8 recommends one value for the SWCLK pull-up, and
+> Exercise: in the SAMD21 data sheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`, section
+> 45.7), Table 45-8 recommends one value for the SWCLK pull-up, and
 > Table 45-9 (Cortex Debug Connector, a page later) gives a different
 > value for the same pin. Find both. Which do you use, and why? (There is
 > no single right answer: think about what the pull-up must do when no
@@ -965,13 +1034,13 @@ standard circuit (Figure 45-4):
 
 ![Reset circuit after data sheet Figure 45-4, with the SWD header's reset line](diagrams/pcb-sch-reset.svg){width=70%}
 
-Figure 45-5 shows a second variant for "EFT immunity" (fast transients),
+Figure 45-5 shows a second variant for "EFT immunity" (EFT: electrical fast transient, short fast voltage spikes),
 with a note that it "does not filter low-frequency glitches, which makes
 it not suitable ... for applications requiring debouncing on a reset
 button".
 
 > Exercise: compare the values in Figure 45-4 with the values in Table
-> 45-3. To which figure does the table belong? (Data sheets are written by
+> 45-3 of the SAMD21 data sheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`, section 45.4). To which figure does the table belong? (Data sheets are written by
 > people; tables and figures do not always agree. When they disagree, you
 > find out which one fits your case, and note it.) Then compute the time
 > constant tau = R * C of your chosen circuit. The RESET threshold is in
@@ -991,7 +1060,7 @@ the right capacitance across it, the **load capacitance CL**, which the
 crystal maker states (for example 12.5 pF). That capacitance is made of
 the chip's pin capacitance, the PCB traces, and two external capacitors
 CLEXT (one from each crystal pin to ground). If the total is wrong, the
-crystal runs slightly off-frequency (your clock is wrong by some ppm);
+crystal runs slightly off-frequency (your clock is wrong by some ppm, parts per million);
 if it is far off, or the crystal's ESR is too high, it may not start at
 all.
 
@@ -1022,13 +1091,14 @@ capacitance on a real board.
 > Exercise:
 >
 > 1. Which device variant is an ATSAMD21G18A? Read the ordering code in
->    section 3 ("SAM D21 Ordering Information"): the letter after the
+>    the SAMD21 data sheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`), section 3 ("SAM D21 Ordering Information"): the letter after the
 >    flash size is the variant.
 > 2. From the right table, take CXIN32, CXOUT32, the maximum CL and the
 >    maximum ESR.
 > 3. Candidate crystal: the Epson FC-135 (JLCPCB part C32346, a "Basic"
 >    part). The JLCPCB part page lists CL = 12.5 pF and ESR = 70 kOhm.
->    Confirm these in the Epson data sheet. Does the ESR fit the table?
+>    Confirm these in the Epson data sheet (not in `docs/`; download
+>    it from Epson). Does the ESR fit the table?
 > 4. Solve the equation for CLEXT, with a stray capacitance for your
 >    estimated trace length. Round to a standard capacitor value.
 > 5. The MKR1000 uses 20 pF capacitors on its crystal (sheet 1, C9 and
@@ -1069,8 +1139,8 @@ R = (Vsupply - Vf) / I
 ![Two ways to drive an LED: (a) directly from a pin, (b) through an N-channel MOSFET](diagrams/pcb-sch-led.svg){width=60%}
 
 > Exercise: pick a green LED and find its Vf at your chosen current in its
-> data sheet. Compute R for 3.3 V supply. Then check the pin: Table 37-15
-> gives the maximum IOH/IOL of a SAMD21 pin (it depends on the DRVSTR
+> data sheet. Compute R for 3.3 V supply. Then check the pin: Table 37-15 of the SAMD21 data sheet
+> (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`) gives the maximum IOH/IOL (output current when the pin is high / low) of a SAMD21 pin (it depends on the DRVSTR (drive strength)
 > setting). Can a pin drive your LED directly? The MKR1000 drives its two
 > LEDs on sheet 1 through 2N7002 MOSFETs (Q6A/Q6B). Why might they have
 > done that? What does R21/R19 (100 k from the gate to GND) do at power-up?
@@ -1107,12 +1177,13 @@ VBUS: plugging a cable in creates voltage transients, because the cable
 "acts as an inductor".
 
 > Action: the MKR1000's PRTR5V0U2X is not available until December 2027
-> (Digi-Key CH, expected date). The candidate is the ST **USBLC6-2SC6**
+> (Digi-Key CH, expected date). The candidate is the ST (STMicroelectronics) **USBLC6-2SC6**
 > (SOT-23-6; Digi-Key CH: Active, in stock; JLCPCB C7519). Download its
 > data sheet. Which pins go to D+ and D-? What is the pin that goes to
 > VBUS for, and does the part also protect VBUS? Which capacitance does it
 > add to D+/D-, and does that matter at USB full speed? Is the MCP73830's
-> TVS recommendation still needed?
+> TVS recommendation (`docs/MCP73830/MCP73830-L-Data-Sheet-DS20005049E.pdf`, section
+> 6.1.1.2) still needed?
 
 Caution with JLCPCB: other makers sell parts with the same name
 "USBLC6-2SC6" (for example C5250994, C2687116). C7519 is the ST part.
@@ -1147,9 +1218,10 @@ reflected.
 > Exercise: is impedance control critical at full speed on a small board?
 > Reason it out:
 >
-> 1. USB 2.0 Table 7-9: the full-speed rise time TFR is 4 ns to 20 ns.
-> 2. A signal on FR4 travels at about c / sqrt(epsilon_r_eff). Find
->    epsilon_r for your fab's material in its stackup document, and
+> 1. USB 2.0 specification (not in `docs/`, download, Appendix B), Table 7-9: the full-speed rise time TFR is 4 ns to 20 ns.
+> 2. A signal on FR4 (flame retardant 4: the standard glass-fibre board material) travels at about c / sqrt(epsilon_r_eff). Find
+>    epsilon_r for your fab's material in its stackup document (Module
+>    9.2 shows where JLCPCB publishes it), and
 >    compute how far an edge travels in 4 ns.
 > 3. A common rule says reflections matter when the trace is longer than
 >    about 1/6 of the distance the rise time covers. (This is a rule of
@@ -1163,7 +1235,8 @@ reflected.
 
 KiCad's **PCB Calculator** (a tool that ships with KiCad) has a
 "TransLine" tool with a "Coupled microstrip line" type. Use it with the
-stackup of your fab to find the trace width and gap for 90 Ohm. KiCad's
+stackup of your fab to find the trace width and gap for 90 Ohm (Module
+9.2 has a worked example for a single trace). KiCad's
 PCB editor can then route the pair together (differential pair routing)
 and tune the lengths.
 
@@ -1186,7 +1259,7 @@ specific surrounding, and states it in the data sheet.
   of ground vias (hole at least 0.3 mm) under the module's paddle;
 - "Do not place the module in the middle of the host board";
 - the antenna is matched for a 1.5 mm thick host board. Section 11.2: a
-  thickness deviation of +/-1 mm changes RX/TX performance by up to
+  thickness deviation of +/-1 mm changes RX (receive)/TX performance by up to
   +/-1 dB.
 
 **ESP32-C3-MINI-1**: the module data sheet (section 11.2) points to the
@@ -1200,7 +1273,8 @@ Note how different the two rules are: the WINC1500 antenna sits **on**
 the board (over a keep-out), the ESP32-C3 antenna ideally **beyond** the
 board edge. The rule of one module never applies to another.
 
-> Action: open Figure 11-1 and 11-2 of the ATWINC1500 data sheet and draw
+> Action: open Figure 11-1 and 11-2 of the ATWINC1500 data sheet
+> (`docs/ATWINC15x0-MR210xB-Wi-Fi-Module-Data-Sheet-DS70005304.pdf`, section 11.1) and draw
 > the keep-out on paper, to scale, together with the module footprint
 > (section 10.1). Then decide which edge of your board the antenna goes
 > to, and what the enclosure must look like there (Module 13).
@@ -1229,7 +1303,7 @@ For every part, check:
    for "Standard" PCBA, not for "Economic" PCBA.
 4. **Package.** Can the fab assemble it? Can you rework it by hand if
    needed?
-5. **Moisture sensitivity (MSL).** Some parts (for example the
+5. **Moisture sensitivity (MSL: moisture sensitivity level).** Some parts (for example the
    ATWINC1500-MR210PB, MSL 3 on its JLCPCB page) must be dry when they are
    soldered. The fab handles this; for you it matters if you ever solder
    one by hand.
@@ -1241,15 +1315,16 @@ For every part, check:
 
 ### 5.2 The MCU: ATSAMD21G18A
 
-- Packages (data sheet section 44): **TQFP48** (`-AU`, `-AUT` on tape and
-  reel), 7 x 7 mm, 0.5 mm pitch, and **QFN48** (`-MU`, `-MUT`), 7 x 7 mm,
+- Packages (data sheet section 44): **TQFP48** (thin quad flat package: legs on all four sides; `-AU`, `-AUT` on tape and
+  reel), 7 x 7 mm, 0.5 mm pitch, and **QFN48** (quad flat no-lead: pads underneath instead of legs; `-MU`, `-MUT`), 7 x 7 mm,
   0.5 mm pitch, with an exposed pad.
 - Digi-Key CH: ATSAMD21G18A-AUT **Active**, CHF 3.52 (1 pc), 6371 in
   stock, 4 weeks lead time; -MU CHF 3.37.
 - JLCPCB: **C78624** (ATSAMD21G18A-AU, TQFP48), Extended.
 
 > Question: the fab assembles the MCU, so you can choose either package.
-> Compare thetaJA in Table 37-1 (48-pin TQFP vs. 48-pin VQFN). Does the
+> Compare thetaJA in Table 37-1 "Thermal Resistance Data" of the SAMD21
+> data sheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`; 48-pin TQFP vs. 48-pin VQFN, very thin QFN). Does the
 > SAMD21 get warm enough on your board to matter? Which package can you
 > inspect and repair with a soldering iron if a pin is not soldered well?
 
@@ -1257,10 +1332,10 @@ For every part, check:
 
 | | ATWINC1500-MR210PB | ESP32-C3-MINI-1-N4X (ESP-AT) |
 |---|---|---|
-| Host interface | SPI (DS70005304F) | UART with AT commands (UART1: GPIO6 RX, GPIO7 TX, optional GPIO5 CTS, GPIO4 RTS) |
+| Host interface | SPI (DS70005304F) | UART with AT commands (UART1: GPIO6 RX, GPIO7 TX, optional GPIO5 CTS (clear to send), GPIO4 RTS (request to send)) |
 | Supply | VBATT 3.0-4.2 V, VDDIO 2.7-3.6 V (Table 3-2) | 3.0-3.6 V, supply >= 0.5 A (section 6.2) |
 | TX peak current | 269 mA VBATT + 22 mA VDDIO (Table 3-4) | 350 mA (Table 6-4) |
-| Antenna rule | on the board, over a keep-out (section 11.1) | beyond the board edge or a cut-out, 15 mm clearance (HW design guidelines) |
+| Antenna rule | on the board, over a keep-out (section 11.1) | beyond the board edge or a cut-out, 15 mm clearance (HW (hardware) design guidelines) |
 | Lifecycle | Digi-Key CH: Active, in stock, CHF 6.67 | data sheet v2.2 marks -N4X "Recommended", -N4 "NRND" |
 | JLCPCB | C1526199, Extended | C2838502 is the **-N4** (NRND); an entry for -N4X was not found |
 | Your software | your WINC1500 driver from the bare-metal course works | new: an AT-command client over UART |
@@ -1273,7 +1348,7 @@ still updated it in 2025.
 **What could not be verified**: a search-engine summary of the Microchip
 product page says the ATWINC1500 is marked as a "legacy offering" that
 "will no longer get firmware enhancements", while still "In Production".
-The page itself could not be opened (HTTP 403). If that is true, the chip
+The page itself could not be opened (HTTP (Hypertext Transfer Protocol) error 403, "forbidden"). If that is true, the chip
 will still be sold, but it will not get new features, and you depend on
 the firmware that is on it.
 
@@ -1288,7 +1363,7 @@ the firmware that is on it.
 **The alternative, ESP32-C3-MINI-1 with ESP-AT**: Espressif's AT firmware
 (latest v4.2.0.0 "Recommended" on the ESP-AT "AT Binary Lists" page) turns
 the module into a WiFi modem that you control with text commands over a
-UART. Advantages: an actively developed chip family, Bluetooth LE as well,
+UART. Advantages: an actively developed chip family, Bluetooth LE (Low Energy) as well,
 a large community. Costs: a new driver (an AT client instead of your
 WINC1500 code), a higher current peak, an antenna rule that wants the
 antenna beyond the board edge, and an extra step for production use
@@ -1310,8 +1385,8 @@ not found at JLCPCB).
 
 ### 5.4 The crypto chip: ATECC608B
 
-- Digi-Key CH: ATECC608B-SSHDA-T (SOIC-8) **Active**, CHF 0.75, 2489 in
-  stock. Packages (summary data sheet DS40002239A): 8-pad UDFN, 8-lead
+- Digi-Key CH: ATECC608B-SSHDA-T (SOIC-8; SOIC: small outline integrated circuit, legs on two sides) **Active**, CHF 0.75, 2489 in
+  stock. Packages (summary data sheet DS40002239A): 8-pad UDFN (ultra-thin dual flat no-lead: pads underneath), 8-lead
   SOIC, 3-lead contact. The UDFN paddle goes to GND.
 - Supply: 2.0 V to 5.5 V; I/O levels 1.8 V to 5.5 V (summary data sheet,
   features).
@@ -1331,7 +1406,7 @@ not found at JLCPCB).
 
 | | MCP73830 | MCP73831 |
 |---|---|---|
-| Package | 6-pin TDFN 2 x 2 mm with thermal pad | SOT-23-5 (also DFN) |
+| Package | 6-pin TDFN 2 x 2 mm with thermal pad | SOT-23-5 (also DFN, dual flat no-lead) |
 | Charge current | 100-1000 mA (MCP73830L: 20-200 mA) | set by RPROG (section 5.1.2) |
 | Equation | IREG = 1000 / RPROG (Eq. 5-2) | IREG = 1000 V / RPROG |
 | Digi-Key CH | MCP73830T-2AAI/MYY Active, CHF 0.99 | MCP73831T-2ACI/OT Active, CHF 0.63 |
@@ -1341,7 +1416,8 @@ recharge settings; the letters in the part number select them (see
 "Product Identification System" at the end of each data sheet).
 
 > Action: decode the part number MCP73830T-2AAI/MYY with the Product
-> Identification System of the MCP73830 data sheet. Which preconditioning
+> Identification System of the MCP73830 data sheet (`docs/MCP73830/MCP73830-L-Data-Sheet-DS20005049E.pdf`,
+> last pages). Which preconditioning
 > and termination do you get? Do the same for the MCP73831 variant you
 > would use. Check JLCPCB stock and part type for both.
 
@@ -1365,7 +1441,7 @@ checked for this course; if you go that way, apply the same checks.
 
 ### 5.7 USB-C receptacle and ESD
 
-- **GCT USB4105-GF-A** (USB 2.0, 16 pins, SMD): Digi-Key CH CHF 0.66;
+- **GCT USB4105-GF-A** (USB 2.0, 16 pins, SMD; SMD: surface-mount device, soldered onto pads without holes): Digi-Key CH CHF 0.66;
   lifecycle and stock were not shown.
 - **HRO TYPE-C-31-M-12** (16 pins, SMD): JLCPCB C165948, Extended.
   Whether it has through-hole shell pegs was not checked: read its
@@ -1445,17 +1521,17 @@ bring-up. It is the largest single item.
 | Channels, ADC | 4, 12 bit | 4, 12 bit |
 | Max sample rate | 2 GSa/s (1 ch), 500 MSa/s (4 ch) | 1.25 GSa/s (1 ch), 312.5 MSa/s (4 ch) |
 | Memory | 50 Mpts (1 ch), 10 Mpts/ch (4 ch) | 25 Mpts (1 ch), 5 Mpts (4 ch) |
-| Serial decode (standard) | I2C, SPI, UART, CAN, LIN; 2 decoders | Parallel, UART, I2C, SPI, CAN; 4 decoders |
-| Remote control | LAN and USB, SCPI | LAN and USB, SCPI |
+| Serial decode (standard) | I2C, SPI, UART, CAN (Controller Area Network: a bus used in cars), LIN (Local Interconnect Network: a simple car bus); 2 decoders | Parallel, UART, I2C, SPI, CAN; 4 decoders |
+| Remote control | LAN (local area network) and USB, SCPI (Standard Commands for Programmable Instruments: text commands for lab devices) | LAN and USB, SCPI |
 | Open software | ngscopeclient (scopehal) | ngscopeclient (scopehal) |
-| Price | EU list price EUR 409 (Siglent EU site); CH price not verified | CH price not verified |
+| Price | EU (European Union) list price EUR 409 (Siglent EU site); CH price not verified | CH price not verified |
 
 **Recommendation: the Siglent SDS804X HD** (more sample rate and memory,
 decode included). The Rigol DHO804 is a close alternative (four decoders
 at the same time, USB-C power input, 3 years warranty on the main unit).
 Neither scope is supported by sigrok/PulseView; both are supported by
 ngscopeclient, and both speak SCPI over LAN, so you can script them, for
-example with PyVISA and pyvisa-py (both MIT).
+example with PyVISA and pyvisa-py (both MIT: the MIT License, a permissive open-source licence).
 
 > Action: find the current Swiss prices of both scopes (Galaxus,
 > Distrelec, Conrad). A search snippet suggested the DHO804 at CHF 430-450
@@ -1465,7 +1541,7 @@ example with PyVISA and pyvisa-py (both MIT).
 
 | Item | Why | Where, price |
 |---|---|---|
-| Soldering iron: Pine64 Pinecil V2 (USB-C PD, open firmware IronOS) | connectors, through-hole parts, rework | Pine64 store USD 25.99 (ships from China); EU affiliates exist; no Swiss reseller found |
+| Soldering iron: Pine64 Pinecil V2 (USB-C PD (Power Delivery: USB-C protocol for higher voltage and power), open firmware IronOS) | connectors, through-hole parts, rework | Pine64 store USD 25.99 (ships from China); EU affiliates exist; no Swiss reseller found |
 | Flux (Atten AT-H20, 10 g) | every solder joint | bastelgarage: 9.90 |
 | Lead-free solder, Sn96.5Ag3Cu0.5 | see 6.5 | bastelgarage: Atten 0.5 mm 50 g 14.90, or Engineer SWF-08 0.8 mm 14 g 15.90 |
 | Tweezers (Vetus ESD-10, or a YiHUA ESD set of 5) | placing and holding small parts | bastelgarage: 5.90 or 25.90 |
@@ -1473,7 +1549,7 @@ example with PyVISA and pyvisa-py (both MIT).
 | Optional: hot plate YIHUA 946D-IV (100 x 50 mm) | rework of SMD parts | bastelgarage: 49.90 |
 | Optional: hot air station Atten ST-862D | rework | bastelgarage: 179.00 |
 | Optional: microscope BeaverLAB Darwin M2C | inspection | bastelgarage: 119.00 (suitability for soldering not checked) |
-| Optional: Nordic Power Profiler Kit II | sleep current from 200 nA to 1 A, with a source mode | Digi-Key CH: 88.84 (96.04 incl. VAT) |
+| Optional: Nordic Power Profiler Kit II | sleep current from 200 nA to 1 A, with a source mode | Digi-Key CH: 88.84 (96.04 incl. VAT: value-added tax) |
 
 The Pinecil needs a USB-C PD supply that gives at least 3 A at 12 V
 (Pine64 wiki), which your laptop charger may or may not do. Check its
@@ -1490,7 +1566,7 @@ label.
 | Adafruit ATWINC1500 Breakout (2999) | not needed: your MKR1000 has the same chip | Digi-Key CH out of stock; Adafruit USD 24.95 |
 | A LiPo cell with JST PH connector | Experiments 4 and 5 | compare prices; read Module 2.6 and 2.7 first |
 
-There is **no TQFP48-to-DIP adapter** for the SAMD21 that could be found
+There is **no TQFP48-to-DIP adapter** (DIP: dual in-line package, two rows of legs for a breadboard) for the SAMD21 that could be found
 in Swiss shops (Digi-Key CH only has programming sockets for CHF 157-265).
 You do not need one: your **MKR1000 is your SAMD21 test board**.
 
@@ -1504,7 +1580,7 @@ Switzerland is **unclear**. The Federal Office of Public Health (BAG),
 in its factsheet "Blei", lists lead as a "Bestandteil in Loetzinn zur
 Verbesserung der Fliesseigenschaften (verboten seit 2018 mit wenigen
 Ausnahmen)", and says that the Chemical Risk Reduction Ordinance (ChemRRV,
-SR 814.81) "verbietet die Abgabe bleihaltiger Stoffe oder Zubereitungen an
+SR 814.81; SR: the number in the Swiss federal law collection) "verbietet die Abgabe bleihaltiger Stoffe oder Zubereitungen an
 die breite Oeffentlichkeit" (umlauts written as oe here). The factsheet does not say whether the
 solder sentence means solder inside devices or solder wire as a product,
 and the exact ChemRRV text and its exceptions could not be read for this
@@ -1567,7 +1643,7 @@ Rules for every experiment:
 
 A word on the scope: keep the probe's ground lead short (use the small
 spring tip if the probe came with one), because the long ground clip is an
-inductor and shows ringing that is not on your board. Use AC coupling to
+inductor and shows ringing that is not on your board. Use AC (alternating current) coupling (the scope shows only the changing part) to
 look at small ripple on a DC rail.
 
 ### Experiment 1: LDO dropout on battery (MKR1000, no scope needed)
@@ -1608,7 +1684,7 @@ breadboard. On the breadboard a load that you switch on and off fast:
 for example a resistor of about 33 Ohm (100 mA at 3.3 V) switched by a
 logic-level N-MOSFET, whose gate is driven by a GPIO of the MKR1000
 toggling at a few kHz. Pick a MOSFET that is fully on at 3.3 V gate
-voltage (check "RDS(on) at VGS = 2.5 V" or similar in its data sheet).
+voltage (check "RDS(on) at VGS = 2.5 V", the on-resistance at 2.5 V between gate and source, or similar in its data sheet).
 Connect the MKR1000's GND to the breadboard GND.
 
 **Measure**: the supply voltage at the load, on the scope, in three
@@ -1629,7 +1705,8 @@ break the red wire out). USB connected.
 **Measure**: the charge current over time; the cell voltage; the charge
 LED.
 
-> Predict: the charge current from R3 on sheet 2 (Module 2.5). Then: with
+> Predict: the charge current from R3 on the MKR1000 schematic
+> (`docs/ABX00004/ABX00004-schematics.pdf`, sheet 2; Module 2.5). Then: with
 > a partly charged cell, the charger is in constant-current mode. When
 > does it switch to constant voltage, and what happens to the current?
 > When does the LED go off (Table 5-1)? Measure the charger's temperature
@@ -1670,7 +1747,7 @@ cable from your PC, (c) with a USB-C charger. Measure VBUS and both CC
 voltages in each case.
 
 > Predict, with AN1914 Table 2 and the Type-C specification section 4.4.2
-> (Module 2.2): in which cases is VBUS present? What CC voltage do you
+> (both not in `docs/`, download, Appendix B; Module 2.2): in which cases is VBUS present? What CC voltage do you
 > expect, and what does it tell you about the source's current
 > capability? Why is one of CC1/CC2 at 0 V? Turn the plug over: what
 > changes? If the breakout has no Rd resistors: add two 5.1 kOhm
@@ -1700,9 +1777,9 @@ C.2). The breakout's chip also answers at **0x60**, and Adafruit calls
 that address "fixed". What happens if both are on the same bus?
 
 > Solve it: the SAMD21 has six SERCOMs. Which other SERCOM can be an I2C
-> master on pins that the MKR1000 brings to its headers? Use data sheet
+> master on pins that the MKR1000 brings to its headers? Use the SAMD21 data sheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`)
 > Table 7-1 (I2C needs PAD[0] = SDA and PAD[1] = SCL; SERCOM I2C chapter,
-> section 28.4) and the MKR1000 pinout. Then run your I2C driver on that
+> section 28.4) and the MKR1000 pinout (`docs/ABX00004/ABX00004-full-pinout.pdf`). Then run your I2C driver on that
 > SERCOM and read the chip's serial number.
 
 **Measure**: on the scope, the rising edge of SCL. Which pull-up does
@@ -1731,7 +1808,7 @@ capacitance of your probe (it is printed on the probe or in its manual)
 and compare it with the crystal's load capacitance: the probe would
 change what it measures, and can stop the oscillator.
 
-**Setup**: in firmware, route the XOSC32K through a GCLK generator to a
+**Setup**: in firmware, route the XOSC32K through a GCLK (generic clock controller) generator to a
 GCLK_IO pin (data sheet Table 7-1 lists the GCLK_IO pins; the GCLK
 chapter explains the output enable). You did the GCLK setup in the
 bare-metal course, Module 11.
@@ -1750,7 +1827,7 @@ ESP32-C3-MINI-1 (Espressif's "AT Binary Lists" page and "Get Started"
 guide). Connect its UART1 (GPIO6 RX, GPIO7 TX) to a SERCOM UART of the
 MKR1000 (cross TX and RX, common GND).
 
-**Measure**: send AT commands, join your WiFi, open a TCP connection.
+**Measure**: send AT commands, join your WiFi, open a TCP (Transmission Control Protocol) connection.
 Measure the supply current with the USB-C power meter, and the current
 pulse on the scope (with a shunt resistor as in Experiment 7).
 
@@ -1766,7 +1843,8 @@ plan from Module 4.4.
 **Measure**: the current (multimeter in series) and the pin voltage, with
 DRVSTR = 0 and DRVSTR = 1.
 
-> Does the pin voltage stay where Table 37-15 says (VOH)? How bright is
+> Does the pin voltage stay where Table 37-15 of the SAMD21 data sheet
+> (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`) says (VOH, the output high voltage)? How bright is
 > the LED at 1 mA, 2 mA, 5 mA? Most indicator LEDs are bright enough at a
 > few mA. What current do you choose for your board, and does a pin
 > drive it directly?
@@ -1780,6 +1858,44 @@ project layout, vendored libraries, `.gitignore`, and the pre-commit hook
 with `kicad-cli sch erc` and `kicad-cli pcb drc`. That is not repeated
 here.
 
+### 8.0 The KiCad schematic editor: a primer
+
+The full reference is the **KiCad 10 Schematic Editor manual**
+(https://docs.kicad.org/10.0/en/eeschema/eeschema.html). The short,
+complete worked example is the **KiCad 10 "Getting Started" guide**
+(https://docs.kicad.org/10.0/en/getting_started_in_kicad/getting_started_in_kicad.html),
+"Tutorial part 2: schematic": a coin cell, a resistor and an LED. It is
+a different circuit, but it goes through every step you need here.
+
+The words you need:
+
+| Term | What it is |
+|---|---|
+| **symbol** | the drawing of a part on the schematic, with pins. Each pin has a number (it must match the footprint's pad number) and an **electrical type** (input, output, passive, power input, power output, ...). ERC only knows what the electrical types tell it |
+| **net** | everything that is connected: wires, pins, labels |
+| **label** | gives a net a name. A *local* label connects within one sheet, a *global* label everywhere, a *hierarchical* label connects a sub-sheet to its parent sheet (Schematic Editor manual, labels) |
+| **power symbol** | a symbol such as `VCC` or `GND`. Power symbols with the same value connect to each other on all sheets; they are not parts on the PCB |
+| **PWR_FLAG** | a symbol with one Output Power pin. It tells ERC "this net is powered" (see 8.4) |
+| **no-connect flag** | an X on a pin: "unconnected on purpose" |
+| **annotation** | giving each symbol a unique reference designator (R1, C2, U3). KiCad does it automatically when you place a symbol |
+| **footprint field** | the name of the footprint (the copper pads on the board) for this symbol, in the form `library:footprint`, for example `LED_THT:LED_D5.0mm` from the Getting Started guide |
+
+The order of work, from the Getting Started guide: place symbols, wire
+them, set values, assign footprints (Footprint Assignment Tool), run
+ERC, and only then go to the board with **Tools -> Update PCB from
+Schematic** (F8). The board is not updated by itself: after every
+schematic change you run F8 again.
+
+> Step A: do "Tutorial part 2: schematic" of the Getting Started guide
+> as written, in a throw-away project.
+>
+> Check: the first ERC run reports "Input Power pin not driven by any
+> Output Power pins" for the VCC and GND nets, as the guide says. Add the
+> PWR_FLAG symbols. The second run reports nothing, and
+> `kicad-cli sch erc --exit-code-violations` on that file returns exit
+> code 0 (`echo $?`); with a violation it returns 5 (KiCad 10 CLI (command-line interface)
+> manual, "Schematic ERC").
+
 ### 8.1 Structure the schematic like the block diagram
 
 Use one **hierarchical sheet per subsystem** of Module 1: power input and
@@ -1790,7 +1906,7 @@ labels or global labels for the rails (VBUS, VSYS, 3V3, GND) and buses.
 
 ### 8.2 Symbols, footprints and part numbers
 
-- KiCad's official libraries are under CC-BY-SA 4.0 with an exception:
+- KiCad's official libraries are under CC-BY-SA 4.0 (Creative Commons Attribution-ShareAlike, a licence) with an exception:
   designs that use them are not "Adapted Material" (kicad.org/libraries/
   license). You can use them freely in your board.
 - For every symbol, check the **pin numbers** against the data sheet.
@@ -1800,8 +1916,42 @@ labels or global labels for the rails (VBUS, VSYS, 3V3, GND) and buses.
   sheet's recommended footprint (the WiFi module: data sheet section 10.1;
   the SAMD21: section 44).
 - Put the maker part number and the JLCPCB part number into fields of each
-  symbol. The tool **kicad-jlcpcb-tools** (MIT) assigns LCSC numbers
+  symbol. JLCPCB's KiCad article names the field for the JLCPCB part
+  number `LCSC Part #`; use that name (Module 10.2 uses it). The tool **kicad-jlcpcb-tools** (MIT) assigns LCSC numbers
   from inside KiCad and writes the BOM and CPL files.
+
+**How to check a footprint against a data sheet.** A data sheet shows
+two drawings: the **package outline** (the part's body and leads) and,
+often, a **recommended land pattern** (the pads on the PCB). You compare
+the footprint with the land pattern, not with the body. Open the
+footprint in the Footprint Editor, select a pad and press E (Pad
+Properties, KiCad 10 PCB Editor manual) to read its number, size and
+position; use the measuring tool for distances. Compare, in this order:
+
+1. **pad count**, including an exposed pad under the body (it has its
+   own pad number in the footprint);
+2. **pad 1**: where is it on the drawing, and where in the footprint?
+   The symbol's pin numbers must use the same numbering;
+3. **pitch**: the distance from one pad centre to the next;
+4. **pad size**, and the distance between the two rows (or the size of
+   the exposed pad);
+5. the **courtyard** (the area the part needs, layer F.Courtyard): DRC
+   uses it to check that parts do not overlap (9.5).
+
+Common error: the drawing's view. Find out if a drawing is a top view
+or a bottom view before you compare (look for a label such as "TOP
+VIEW" or "BOTTOM VIEW"). A footprint made from a bottom view without
+mirroring it has its pads in mirror order, and the part does not fit.
+
+> Step B: do this check for one simple part first, the LED of your own
+> board (its data sheet, "recommended soldering pattern" or similar).
+> Then for the SAMD21 (data sheet section 44, the TQFP48 or QFN48
+> drawing) and the WiFi module (data sheet section 10.1).
+>
+> Check: for each part you have a line in your review file: drawing
+> (document, page), the five points above, and "match" or the
+> difference you found. For the SAMD21, the pitch must come out as the
+> 0.5 mm in Module 5.2.
 
 ### 8.3 Use the SAMD21 checklist as your review list
 
@@ -1837,15 +1987,55 @@ to tell ERC that the net is powered.
 kicad-cli sch erc --exit-code-violations board.kicad_sch
 ```
 
+Without `--output`, the report goes to `board.rpt` next to the
+schematic; `--format json` writes JSON (JavaScript Object Notation) instead (KiCad 10 CLI manual,
+"Schematic ERC").
+
 Do not silence ERC warnings you do not understand. Each one is either a
 mistake or a missing statement of intent ("this pin is unconnected on
 purpose").
+
+**Common ERC violations on a board like this.** The names are as the
+KiCad 10 Schematic Editor manual lists them ("List of ERC checks"); the
+right column is what they usually mean here:
+
+| Violation | Usual cause on your board |
+|---|---|
+| Input Power pin not driven by any Output Power pins | power comes in through a connector (passive pins), or through a part with passive pins in the path. The manual: "Power nets do not 'jump' across components", so a net *behind* a filter needs its own PWR_FLAG. Ground nets often need one too |
+| Pin not connected | a pin you forgot, or one you leave open on purpose without a no-connect flag |
+| Input pin not driven by any Output pins | an input whose only connection is another input, for example a module's enable pin on a net that you forgot to connect to the MCU |
+| Conflict problem between pins | two pin types that the Pin Conflicts Map forbids together, for example two outputs on one net |
+| Label not connected / Label connected to only one pin | a typo in a label name, or a label whose partner is on another sheet but is a local label |
+| Global label only appears once in the schematic | ignored by default; turn it on if you use global labels for connections |
+| Mismatch between hierarchical labels and sheet pins | a hierarchical label in a sub-sheet has no pin on the sheet symbol in the parent (or the other way round) |
+| Symbol is not annotated / Duplicate reference designators | run the annotation again |
+| Ground pin not connected to ground net | a pin named "GND" in a net whose name has no "GND" in it, while another power pin of the same symbol is on a GND net (think of GNDANA) |
+| Footprint link issue | the footprint field names a library or footprint that does not exist in your library table (often after you vendor the libraries) |
+
+> Question: on your board, the ferrite bead between VDD and VDDANA
+> (Module 3.3) has passive pins. What does ERC say about the VDDANA net,
+> and where does the PWR_FLAG go? The same question for the output of
+> your power path (a diode or a MOSFET between the source and the LDO).
+
+> Step C: draw one subsystem sheet first, the 3.3 V regulator with its
+> capacitors (your values from Module 2.4 and 3.4), with a power symbol
+> on its input and output. Run ERC.
+>
+> Check: you can explain every violation with the table above before
+> you change anything. After your fixes, ERC exits with code 0.
+
+> Step D: add the other sheets one at a time, and run ERC after each
+> one.
+>
+> Check: after each sheet, ERC exits with code 0, and every exclusion
+> you made has a comment ("Exclude with comment...", Schematic Editor
+> manual, ERC) that says why.
 
 ### 8.5 Schematic as code (optional)
 
 If you prefer to write the netlist as code, **SKiDL** (MIT, version 3.0.0)
 is a Python library that describes circuits and produces a netlist for
-KiCad's PCB editor, and can also produce KiCad schematic files or SVG
+KiCad's PCB editor, and can also produce KiCad schematic files or SVG (Scalable Vector Graphics: an image format)
 (KiCad 6 to 10, per its README). It runs fully locally.
 
 **atopile** (MIT) is a language for circuits with a CLI (`ato build`). The
@@ -1865,9 +2055,9 @@ second board, when you can judge what they give you.
 KiCad's schematic editor runs **ngspice** for circuit simulation (the Void
 package is `ngspice`). Useful targets on this board: the reset RC (does
 your tau match your plan?), the I2C rise time, the inrush into your VBUS
-capacitance. You need SPICE models for parts that are not simple R, L, C.
+capacitance. You need SPICE (Simulation Program with Integrated Circuit Emphasis: the standard circuit simulator) models for parts that are not simple R, L, C.
 
-> Action: export your schematic as PDF
+> Action: export your schematic as PDF (Portable Document Format)
 > (`kicad-cli sch export pdf -o board.pdf board.kicad_sch`), print it,
 > and review it on paper, one sheet per day, with a pen. Paper review
 > finds different mistakes than screen review.
@@ -1876,6 +2066,46 @@ capacitance. You need SPICE models for parts that are not simple R, L, C.
 
 ## Module 9 -- Layout and DRC
 
+### 9.0 The KiCad PCB editor: a primer
+
+Reference: the **KiCad 10 PCB Editor manual**
+(https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html). Worked example:
+"Tutorial part 3: circuit board" of the Getting Started guide (8.0),
+the same coin cell, resistor and LED, from F8 to the Gerber files.
+
+The words and keys you need (all from those two documents):
+
+| Term or key | What it is |
+|---|---|
+| **F8** (Update PCB from Schematic) | brings new and changed footprints and nets from the schematic to the board |
+| **ratsnest** | thin lines between pads that the schematic connects but no copper connects yet |
+| **Edge.Cuts** | the layer that holds the board outline: "a single closed shape that doesn't intersect itself" |
+| **F.Cu / B.Cu** | front and back copper. All layers are seen from the front; parts on the back appear mirrored |
+| **courtyard** | the area a part needs; courtyards of two parts should not overlap |
+| **M, R, F** | move, rotate, flip a footprint to the other side |
+| **X** | route a track; **V** while routing places a via |
+| **6** | route a differential pair |
+| **zone** | a copper area with a net (your ground plane). **B** fills all zones; zones are **not** refilled by themselves when you move things |
+| **rule area** (Ctrl+Shift+K) | an area where tracks, vias, zones, pads or footprints are not allowed (formerly "keepout") |
+| **net class** | a set of rules (track width, clearance, differential pair gap) for a group of nets |
+| **File -> Board Setup** | Board Stackup -> Physical Stackup (layers and thicknesses), Design Rules -> Constraints (the fab's minimum values), Design Rules -> Net Classes |
+
+A differential pair in KiCad is two nets with the same base name and the
+suffix `+`/`-` or `P`/`N` (PCB Editor manual, "Routing differential
+pairs"). `USB+` and `USB-` are a pair; `USB+` and `USB_N` are not. The
+pair router only works if the schematic names follow this rule.
+
+> Step A: do "Tutorial part 3: circuit board" of the Getting Started
+> guide with the project from 8.0.
+>
+> Check: the tutorial itself causes a DRC error on purpose (a resistor
+> moved onto the zone, zone not refilled): DRC reports the violations
+> it describes. After **B** (refill) and a new DRC run, there are none.
+
+> Question: which net names did you give the USB data lines in your
+> schematic? Do they form a pair under the rule above? If not, rename
+> them now, before the first F8.
+
 ### 9.1 Board outline and fixed positions
 
 Start with what the outside world fixes: board size and outline (if you
@@ -1883,7 +2113,15 @@ want MKR shields to fit, measure your MKR1000 with a caliper), mounting
 holes, the headers, the USB-C receptacle at an edge, the JST connector,
 the button, the SWD header, and **the WiFi antenna at an edge with its
 keep-out** (Module 4.7). Draw the keep-out as a rule area in KiCad that
-forbids copper on all layers.
+forbids copper on all layers. In the Rule Area Properties dialog, the
+layer list sets where the rule applies, and the Keepouts tab sets what
+is not allowed: tracks, vias, pads, zone fills, footprints (PCB Editor
+manual, "Rule areas (keepouts)").
+
+> Check: draw a short test track and a via into the rule area, on the
+> top and on the bottom layer, and run DRC. Each one must give an
+> "Items not allowed" error. Refill the zones (B): does the ground pour
+> stay out of the area on every layer? Then delete the test track.
 
 ### 9.2 Two layers or four?
 
@@ -1909,11 +2147,65 @@ is smaller and easy to fit at the USB connector. What 2 layers give you:
 lower cost if the promotion does not apply, and you learn to keep the
 bottom layer as an almost unbroken ground plane by hand.
 
+#### Reading a stackup, and computing an impedance
+
+A **stackup** is the list of layers of the board from top to bottom:
+copper, dielectric (prepreg or core: glass fibre and resin), copper, and
+so on, each with its thickness, and the dielectric constant (epsilon_r)
+of each dielectric. For a trace on the top layer, only three things
+from it matter: the copper thickness, the thickness of the dielectric
+between the trace and the plane below it, and that dielectric's
+epsilon_r. The solder mask on top changes the result a little.
+
+Where to find it: JLCPCB's "Controlled Impedance PCB Layer Stackup"
+page (https://jlcpcb.com/impedance). It lists the stackups by name, the
+prepreg dielectric constants (for example 7628: 4.4), the core
+dielectric constant (4.6) and the solder mask parameters (epsilon_r
+3.8). Their capabilities page
+(https://jlcpcb.com/capabilities/pcb-capabilities, FAQ) offers impedance
+control "for multi-layer boards", with a standard tolerance of +/-10 %.
+
+**Worked example (single-ended 50 Ohm, not your USB pair).** Stackup
+JLC04161H-7628 (4 layers, 1.6 mm), as shown on that page on
+2026-11-29: top copper 0.035 mm, then prepreg "7628*1" 0.2104 mm, then
+inner layer L2. A trace on the top layer over a ground plane on L2 is a
+**microstrip**.
+
+1. Open the PCB Calculator, tool **TransLine**, line type "Microstrip
+   line" (KiCad 10 PCB Calculator manual, section "TransLine").
+2. Enter the substrate: epsilon_r 4.4 (prepreg 7628), dielectric height
+   0.2104 mm, copper thickness 0.035 mm.
+3. Enter the target impedance 50 Ohm and let the tool compute the
+   width from it.
+4. Cross-check with a second tool: JLCPCB's Impedance Calculator (link
+   on the same page), same stackup, same target.
+
+> Check: do the two widths agree? If not, find the input that differs
+> (the solder mask is in JLCPCB's parameter list; does your KiCad
+> calculation include it?). Now enter a dielectric height of 1.065 mm
+> and epsilon_r 4.6 (the core between L2 and L3 on this stackup) and
+> compute again: does
+> the width for 50 Ohm get larger or smaller, and by how much? What does
+> that tell you about a 2-layer board, where the only plane is the
+> bottom layer, under the whole board thickness?
+
+For your USB pair you repeat this with the line type "Coupled microstrip
+line" and 90 Ohm **differential**: there you choose width and gap
+together. A second way: KiCad 10 can compute width and gap from the
+Board Setup stackup itself, with a **tuning profile** (KiCad 10 PCB
+Editor manual, section on tuning profiles: "The width and gap values are
+calculated based on the target impedance and the stackup thickness
+between the signal and reference layer(s)").
+
 > Decision: choose 2 or 4 layers. Get JLCPCB's stackup for your choice
 > (layer thickness, dielectric constant) and compute the 90 Ohm
 > differential pair geometry with KiCad's PCB Calculator (Module 4.6).
 > Also choose the board thickness: the WINC1500 antenna is tuned for a
 > 1.5 mm board (Module 4.7); which thicknesses does your fab offer?
+>
+> Check: compute the same pair a second way (tuning profile or JLCPCB's
+> calculator). Is the width at least the fab's minimum trace width
+> (above), and does the pair fit between the USB-C receptacle's pads?
 
 ### 9.3 Placement order
 
@@ -1930,9 +2222,12 @@ bottom layer as an almost unbroken ground plane by hand.
 ### 9.4 Routing
 
 - **Width of power traces**: KiCad's PCB Calculator, "Track Width" tool
-  (IPC-2221 formulas), for the current and the temperature rise you
+  (IPC-2221 formulas; IPC is the electronics industry association that writes PCB standards), for the current and the temperature rise you
   accept. The WiFi module's supply and ground traces must carry the TX
-  peak (data sheet section 11.1).
+  peak (data sheet section 11.1). The copper thickness you enter is the
+  one of your stackup (9.2). Check: the track width of your power net
+  class is at least the tool's result for the largest current on those
+  nets, and you wrote down which current that is.
 - **USB pair**: routed as a differential pair, with the computed width and
   gap, over solid ground, no stubs, both A6/B6 and A7/B7 joined close to
   the connector.
@@ -1954,6 +2249,53 @@ kicad-cli pcb drc --schematic-parity --exit-code-violations board.kicad_pcb
 ```
 
 `--schematic-parity` also checks that the layout matches the schematic.
+As for ERC, the exit code is 0 without violations and 5 with violations.
+`--refill-zones` refills all zones before the check, so DRC does not
+check an old fill; the board file is not saved unless you add
+`--save-board` (KiCad 10 CLI manual, "PCB DRC").
+
+**Where the fab's limits go.** Board Setup -> Design Rules ->
+Constraints takes the board-wide minimums (track width, clearance, via
+hole and diameter, annular width, copper to edge). Net Classes take the
+values the router uses for a group of nets, for example a wider track
+for the power nets and the pair width and gap for USB. Note from the
+manual: a net class track width "sets a track width for the interactive
+router to use, but it does not set a minimum and maximum track width";
+DRC only checks the minimum from Constraints (or a custom rule).
+
+**Common DRC violations** (names from the KiCad 10 PCB Editor manual,
+"List of DRC checks"):
+
+| Violation | Usual cause |
+|---|---|
+| Clearance violation | two copper items of different nets closer than the rule; often a zone that was not refilled after a move |
+| Items shorting two nets | copper of two nets touches |
+| Missing connection between items | a ratsnest line is still open: two items of one net are not connected in copper |
+| Track has unconnected end | a track stub that ends in nothing |
+| Courtyards overlap | two parts too close; on a fab-assembled board this is a real problem for the machine |
+| Board edge clearance violation | copper too close to the board outline (the USB-C receptacle at the edge is a typical case) |
+| Hole size out of range / Annular width | via values outside the fab's limits from 9.2 |
+| Solder mask aperture bridges items with different nets | one solder mask opening exposes two nets; solder can short them during assembly |
+| Items not allowed | something inside a rule area, for example the antenna keep-out |
+| Isolated copper fill | an island of zone copper with no connection to its net (warning) |
+| Missing footprint / Extra footprint / Pad net doesn't match schematic / Footprint attributes don't match symbol | board and schematic differ: run F8 again (schematic parity checks) |
+
+> Step B: enter JLCPCB's limits from 9.2 in Board Setup -> Constraints
+> before you route anything. Then place a test track narrower than the
+> minimum (for example 0.05 mm), or a test via with a smaller hole than
+> the minimum, and run DRC.
+>
+> Check: DRC reports "Track width" or "Hole size out of range" for your
+> test item. If it reports nothing, your constraint is not set. Delete
+> the test item.
+
+> Step C: route the board in the order of 9.3 and 9.4, and run DRC after
+> each group of nets (power, USB, SPI, the rest).
+>
+> Check: at the end, `kicad-cli pcb drc --schematic-parity --refill-zones
+> --exit-code-violations board.kicad_pcb` exits with code 0, and the
+> status area at the bottom left of the PCB editor shows 0 unrouted
+> nets.
 
 > Action: look at the board in KiCad's 3D viewer, and render it from the
 > command line (`kicad-cli pcb render`, options `--side`, `--zoom`,
@@ -1969,8 +2311,8 @@ kicad-cli pcb drc --schematic-parity --exit-code-violations board.kicad_pcb
 - **Gerber files**: one per copper layer, solder mask, silkscreen, paste,
   outline.
 - **Drill files**: holes and vias.
-- For assembly (PCBA): a **BOM** (bill of materials: which part goes
-  where, with the fab's part numbers) and a **CPL** (component placement
+- For assembly (PCBA): a **BOM** (which part goes where,
+  with the fab's part numbers) and a **CPL** (component placement
   list, also called pick-and-place or position file: X, Y, rotation and
   side of each part).
 
@@ -1985,8 +2327,75 @@ Three options, all local:
   and an IPC netlist in JLCPCB's format. It installs from KiCad's Plugin
   and Content Manager, and has a CLI:
   `python3 -m plugins.cli -p board.kicad_pcb`.
-- **KiBot** (AGPL-3.0, v1.9.1, with KiCad 10 support): generates all fab
-  and documentation outputs from a configuration file, made for CI.
+- **KiBot** (AGPL-3.0: GNU Affero General Public License, a copyleft open-source licence; v1.9.1, with KiCad 10 support): generates all fab
+  and documentation outputs from a configuration file, made for CI (continuous integration: automatic builds on each commit).
+
+A part with the **"Do not populate"** attribute (DNP) is one the fab
+does not place. You set it in the symbol's properties; in the Schematic
+Editor manual's words, the part "should not be attached to the PCB,
+although a corresponding footprint should still be added to the board".
+That is what you want for the parts you hand-solder: the pads are on
+the board, the fab leaves them empty. The BOM and CPL exports of
+`kicad-cli` have `--exclude-dnp` to leave such parts out (CLI manual).
+
+> Question: the Schematic Editor also has "Exclude from bill of
+> materials" and "Exclude from board". Why is neither of them right for
+> the pin headers you solder yourself?
+
+**What JLCPCB expects in the BOM and CPL.** JLCPCB help pages "Bill of
+Materials (BOM) File for PCB Assembly" and "Pick & Place File for PCB
+Assembly" (jlcpcb.com/help, both updated Sep 09, 2026), and "How To
+Export BOM and Pick & Place Files From KiCad 10" (Nov 10, 2026):
+
+| File | Columns JLCPCB wants | KiCad writes by default |
+|---|---|---|
+| BOM | Comment, Designator, Footprint, and the LCSC part number ("LCSC Part #") | `kicad-cli sch export bom`: fields "Reference,Value,Footprint,QUANTITY,DNP" with labels "Refs,Value,Footprint,Qty,DNP" (CLI manual) |
+| CPL | Designator, Mid X, Mid Y, Layer, Rotation; mm; positive rotation is counter-clockwise | `.pos` file with Ref, PosX, PosY, Rot, Side (JLCPCB's KiCad article) |
+
+**Worked example: the BOM from the command line.** `sch export bom`
+takes the fields to export and the column names to give them, so you
+can write JLCPCB's columns directly (fields and options from the KiCad
+10 CLI manual, "Schematic export: bill of materials"):
+
+```sh
+kicad-cli sch export bom \
+  --fields 'Value,Reference,Footprint,LCSC Part #' \
+  --labels 'Comment,Designator,Footprint,LCSC Part #' \
+  --group-by 'Value,Footprint' \
+  --exclude-dnp \
+  -o fab/bom.csv board.kicad_sch
+#  --fields:   which symbol fields, in this order ("LCSC Part #" is the
+#              field you added to each symbol in 8.2)
+#  --labels:   the column header for each field
+#  --group-by: one line per part type; the designators are joined
+#  --exclude-dnp: leave out the parts you solder yourself
+```
+
+This command was written from the manual and not run for this course:
+check the result as in Step A.
+
+Common error symptoms:
+
+| Symptom | Cause |
+|---|---|
+| JLCPCB's BOM review shows many parts "not yet selected" (their KiCad article: "often because the LCSC Part # was blank") | the LCSC field is empty, or its name in `--fields` is not exactly the field name in your symbols |
+| The X/Y values in the CPL are about 25 times smaller than your board's size in mm | the file is in inches: `pcb export pos` uses `--units in` by default; JLCPCB requires mm |
+| A connector you solder yourself appears in the quote | its symbol has no DNP attribute, or the export did not use `--exclude-dnp` |
+
+> Step A: export the BOM as above. Check: open `fab/bom.csv` in a text
+> editor. The header line is exactly the four JLCPCB column names; the
+> number of designators in all lines together equals the number of parts
+> the fab places (your count from the schematic, without the DNP parts).
+
+> Step B: export the CPL yourself: `kicad-cli pcb export pos` with the
+> options for CSV, mm, both sides and DNP excluded (CLI manual, "pcb
+> export pos"). Then rename the header to JLCPCB's names, with a small
+> script in your repository (so it runs again on every revision), or
+> use the Fabrication Toolkit instead.
+>
+> Check: the CPL has one line per placed part, the same designators as
+> the BOM, coordinates in mm that fit inside your board outline (compare
+> with the board size you drew in 9.1).
 
 > Action: open your Gerbers in **gerbv** (bare-metal course Appendix D)
 > before you upload them. Check every layer, the outline, the drill
@@ -2004,14 +2413,14 @@ Three options, all local:
   library are not always the same. The fab's online preview shows each
   part on your board. Check **every** polarised part (diodes, LEDs, ICs,
   the crystal if it has a pin 1) in that preview.
-- **Parts you solder yourself**: mark them "do not populate" for the fab
-  (DNP), so they are not in the BOM/CPL.
+- **Parts you solder yourself**: mark them DNP, so they are not in the
+  BOM/CPL (10.2).
 
 ### 10.4 Fabs that deliver to Switzerland
 
 | Fab | Facts (as checked on 2026-11-29) |
 |---|---|
-| JLCPCB (China) | PCB and PCBA; ships with DHL, FedEx, UPS; options shown at checkout per address. Their table lists a Swiss import-tax threshold of CHF 5. Shipping terms CPT / DDP / FCA are defined on the payment page; whether DDP is offered for Switzerland was not verified. |
+| JLCPCB (China) | PCB and PCBA; ships with DHL, FedEx, UPS; options shown at checkout per address. Their table lists a Swiss import-tax threshold of CHF 5. Shipping terms CPT (Carriage Paid To) / DDP (Delivered Duty Paid: the seller pays import costs) / FCA (Free Carrier) are defined on the payment page; whether DDP is offered for Switzerland was not verified. |
 | PCBWay (China) | per a search snippet: buyer pays import costs unless a duty-paid option is chosen at checkout (not verified) |
 | Aisler (Netherlands) | "Manufactured and delivered from Europe", free worldwide shipping; for non-EU countries no taxes are charged at checkout, import costs may be charged on arrival |
 | Eurocircuits (Belgium) | has a Swiss entity: Eurocircuits Sarl, Sion; VAT handling for Switzerland not verified |
@@ -2029,6 +2438,66 @@ No Swiss PCB fab with an online quote was found.
 The fab delivers the board with all SMD parts soldered. You add the
 connectors and through-hole parts.
 
+### 11.1 How a solder joint is made: a primer
+
+Source for this section: the **Adafruit Guide To Excellent Soldering**
+(https://learn.adafruit.com/adafruit-guide-excellent-soldering), pages
+"Making a good solder joint" and "Common Soldering Problems" (with
+photos of each problem). Read both pages before you start.
+
+Solder only bonds to metal that is hot enough. So the iron heats the
+**pad and the pin together**, and the solder is melted by the joint,
+not carried on the iron. The steps from the guide:
+
+1. **Heat the joint**: the tip touches both the pad and the pin. "A
+   small drop of solder on the tip will help to transfer the heat to
+   the joint quickly."
+2. **Apply the solder** to the joint (not to the tip), so that it
+   touches pad and pin. It should melt and flow onto both. If it does
+   not flow, heat a second or two longer.
+3. **Let it flow** until it fills the hole and covers pad and pin.
+4. **Let it cool undisturbed**: remove the iron and do not move the part.
+5. **Trim** wire leads close to the board (not needed for header pins).
+
+Two notes from the guide's "Tools" page: lead-free solder "may require
+more soldering iron heat than leaded solder and may need more flux",
+and never use acid-core solder or acid flux (plumbing products) on
+electronics.
+
+**Common problems** (names and causes from the guide's "Common
+Soldering Problems" page):
+
+| What you see | Name | Cause | Repair |
+|---|---|---|---|
+| surface frosted, crystalline or rough | disturbed joint | the part moved while the solder solidified | reheat, let it cool without moving |
+| rough or lumpy surface, solder not fully melted | cold joint | iron not hot enough or not long enough | reheat until the solder flows |
+| solder on the pin, but not bonded to the pad | insufficient wetting (pad) | the pad was not heated, or is dirty | tip at the base of the joint until the solder covers the pad |
+| solder on the pad, not on the pin | insufficient wetting (pin) | the pin was not heated | reheat with the tip on pin and pad, add solder |
+| a ball of solder, you cannot see the shape | too much solder | too much wire fed | draw the excess off with the tip, or use wick |
+| two joints joined | solder bridge | too much solder | drag the tip between them, or use wick |
+| pad lifted from the board | lifted pad | most often when desoldering, or a joint worked on too long or too often | see the guide's repair; avoid working a joint again and again |
+
+The guide's sign of a good joint: "a nice concave surface", with solder
+wetting both the pin and the pad.
+
+### 11.2 Practice first
+
+> Step A: on a spare or old board, or a piece of perfboard, solder ten
+> pins of a pin header.
+>
+> Check: look at each joint with a magnifier and compare it with the
+> photos in "Common Soldering Problems". Then, with the multimeter in
+> continuity or resistance mode: each pin connects to its own pad, and
+> no two neighbouring pins connect to each other.
+
+> Step B: make one joint wrong on purpose (move the pin while the
+> solder cools, or too much solder), then repair it as the table says.
+>
+> Check: after the repair, the joint looks like the good ones, and the
+> continuity test of Step A passes again.
+
+### 11.3 Your board
+
 1. **Prepare**: fume extractor or a ventilated place, tweezers, flux,
    lead-free solder, the board fixed so it does not move. Set the iron's
    temperature from the solder maker's data sheet.
@@ -2040,13 +2509,14 @@ connectors and through-hole parts.
    solder the pegs well; they carry the force when someone pulls a cable.
 5. **The SWD header**: check pin 1 orientation against the silkscreen and
    against your probe cable **before** you solder.
-6. **Inspect** every joint: it should wet both the pin and the pad, and
-   have a concave shape. No bridges between pins.
-7. **Clean** the flux residue if the flux maker says so (read its data
+6. **Clean** the flux residue if the flux maker says so (read its data
    sheet).
 
-Practise on a spare board or an old PCB first if you have not soldered
-for a while.
+> Check after each connector: every joint passes the look test of 11.1 above.
+> With no power on the board, the multimeter shows continuity from each
+> header pin to its MCU pin or test point (your pin table from Module
+> 0.3), and no short between neighbouring pins or from any pin to GND
+> that the schematic does not have. Do this before Module 12.1.
 
 ---
 
@@ -2094,7 +2564,7 @@ gets hot.
    openocd -f interface/cmsis-dap.cfg -f target/at91samdXX.cfg
    ```
 
-   Then read the device ID: the DSU's DID register is at 0x41002018
+   Then read the device ID: the DID (Device Identification) register of the DSU (Device Service Unit) is at 0x41002018
    (DSU base 0x41002000, offset 0x18). In the OpenOCD telnet console:
    `mdw 0x41002018`. Decode PROCESSOR, FAMILY, SERIES, DIE, REVISION and
    DEVSEL with the DSU chapter. Is it the chip you ordered?
@@ -2112,7 +2582,7 @@ VDDCORE, and the SWCLK pull-up.
 
    Remember Module 4.3: this bootloader **waits for the 32.768 kHz crystal**
    before it does anything else. If the board does not appear on USB in
-   the next step, halt the CPU with GDB and look at the program counter:
+   the next step, halt the CPU (central processing unit: the processor core) with GDB and look at the program counter:
    is it in the loop that waits for `XOSC32KRDY`? Then your problem is the
    crystal (load capacitors, solder joints, the wrong part, a trace too
    long).
@@ -2148,7 +2618,7 @@ VDDCORE, and the SWCLK pull-up.
      it reconnects (the BQ2970 data sheet describes the recovery
      conditions).
    - Sleep current: put the board into its deepest sleep and measure the
-     current from the cell (multimeter uA range, or the PPK2). Compare with
+     current from the cell (multimeter uA range, or the PPK2, the Nordic Power Profiler Kit II from Module 6.3). Compare with
      your estimate from Module 2.6.
 
 > Action: write a bring-up report in your repository: what worked, what
@@ -2165,14 +2635,14 @@ VDDCORE, and the SWCLK pull-up.
 
 You want the enclosure to follow the board: when you move the USB
 connector in KiCad, the opening in the enclosure should move too. For
-that, the CAD tool must read the board's 3D model with its real
+that, the CAD (computer-aided design) tool must read the board's 3D model with its real
 dimensions.
 
-- KiCad exports the board as **STEP**: `kicad-cli pcb export step`
+- KiCad exports the board as **STEP** (Standard for the Exchange of Product model data: a 3D model format): `kicad-cli pcb export step`
   (options include `--board-only`, `--no-components` and
   `--subst-models`).
-- **OpenSCAD** (GPL-2.0) cannot import STEP: it imports STL, OFF, OBJ, 3MF,
-  DXF, SVG and JSON. You could export an STL from KiCad, but an STL is a
+- **OpenSCAD** (GPL-2.0: GNU General Public License, a copyleft licence) cannot import STEP: it imports STL (a mesh format, named after stereolithography), OFF, OBJ (two more mesh formats), 3MF (3D Manufacturing Format),
+  DXF (Drawing Exchange Format: a 2D CAD format), SVG and JSON. You could export an STL from KiCad, but an STL is a
   mesh of triangles: you cannot ask it "where is the centre of the USB
   connector", so you would measure by hand. Its last stable release is
   from 2021 (2026.11 release candidates exist).
@@ -2234,7 +2704,7 @@ rule can then go from `enclosure.py` to a sliced 3MF. Run the program
 with `--help` to see the exact usage of your version.
 
 The Bambu networking plugin is "based on non-free libraries" and is
-optional (both READMEs). Without it, you print from the SD card.
+optional (both READMEs). Without it, you print from the SD (Secure Digital) card.
 
 ---
 
@@ -2340,6 +2810,19 @@ All links and facts as checked on 2026-11-29.
 - KiCad 10 "Getting Started in KiCad":
   <https://docs.kicad.org/10.0/en/getting_started_in_kicad/getting_started_in_kicad.html>
 - `kicad-cli` reference: <https://docs.kicad.org/10.0/en/cli/cli.html>
+- KiCad 10 Schematic Editor manual (ERC list):
+  <https://docs.kicad.org/10.0/en/eeschema/eeschema.html>
+- KiCad 10 PCB Editor manual (DRC list, rule areas, differential pairs):
+  <https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html>
+- KiCad 10 PCB Calculator manual:
+  <https://docs.kicad.org/10.0/en/pcb_calculator/pcb_calculator.html>
+- JLCPCB impedance stackups: <https://jlcpcb.com/impedance>
+- JLCPCB BOM and CPL formats:
+  <https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly>,
+  <https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly>,
+  <https://jlcpcb.com/help/article/how-to-generate-the-bom-and-centroid-file-from-kicad>
+- Adafruit Guide To Excellent Soldering:
+  <https://learn.adafruit.com/adafruit-guide-excellent-soldering>
 - KiCad file formats (S-expressions):
   <https://dev-docs.kicad.org/en/file-formats/sexpr-intro/>
 - Fabrication Toolkit: <https://github.com/bennymeg/Fabrication-Toolkit>
@@ -2364,7 +2847,7 @@ All links and facts as checked on 2026-11-29.
 ### Books
 
 - Paul Horowitz, Winfield Hill: **The Art of Electronics**, 3rd edition,
-  Cambridge University Press 2015, ISBN 978-0-521-80926-9. The reference
+  Cambridge University Press 2015, ISBN (International Standard Book Number) 978-0-521-80926-9. The reference
   for "why" in analog and digital electronics. (Cambridge warns about
   counterfeit copies. A Swiss shop price could not be checked.)
 
@@ -2381,7 +2864,7 @@ All links and facts as checked on 2026-11-29.
 
 | Question | Document, section |
 |---|---|
-| Which SAMD21 pins are supply pins? | SAMD21 DS, section 5.2/5.3 (pinout), 8.2.1 (supplies) |
+| Which SAMD21 pins are supply pins? | SAMD21 DS (data sheet), section 5.2/5.3 (pinout), 8.2.1 (supplies) |
 | Decoupling values for the SAMD21 | SAMD21 DS, 45.2, Figure 45-1, Table 45-1; Table 37-19 (VDDCORE) |
 | Supply voltage range, rise rate | SAMD21 DS, Table 37-3, Table 37-5 |
 | Current per supply pin and per cluster | SAMD21 DS, Table 37-2, Table 7-6 |

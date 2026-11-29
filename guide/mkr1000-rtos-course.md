@@ -2,7 +2,10 @@
 
 A second course for the same board. Prerequisite: the bare-metal course
 (`guide/mkr1000-baremetal-course.md`) up to Module 11 -- you must already have your own
-linker script, startup, working blink, SysTick, and UART. An RTOS is built
+linker script, startup, working blink, SysTick (system tick timer: the
+timer built into the Cortex-M core), and UART (universal asynchronous
+receiver/transmitter: a simple serial port). An RTOS (real-time operating
+system: schedules tasks with timing guarantees) is built
 *on top of* exactly the things you wrote there.
 
 The philosophy is unchanged: Socratic, hint-driven, you write the code, you
@@ -12,19 +15,24 @@ verify against datasheets and the RTOS source.
 
 ## Target facts you'll keep referring to
 
-- **MCU**: ATSAMD21G18A, Cortex-M0+ (r0p1), 256 KiB flash, 32 KiB SRAM.
+- **MCU** (microcontroller unit: processor, memory and peripherals on one
+  chip): ATSAMD21G18A, Cortex-M0+ (r0p1), 256 KiB flash, 32 KiB SRAM
+  (static random-access memory, RAM: the working memory).
   The app starts at 0x2000 (the Arduino bootloader uses the first 8 KiB)
   and runs at **1 MHz** until your clock code switches to 48 MHz.
 - **What this Cortex-M0+ does not have** (SAMD21 datasheet, Table 11-1
-  "Cortex M0+ Configuration"): **no MPU** and **no unprivileged mode** --
+  "Cortex M0+ Configuration"): **no MPU** (Memory Protection Unit: hardware
+  that limits which memory code may access) and **no unprivileged mode** --
   all software, every task included, runs privileged. Many RTOS texts
   talk about MPU regions and unprivileged tasks; none of that applies here.
-  The two stack pointers (MSP and PSP) do exist, and that is what an RTOS
-  needs.
+  The two stack pointers, MSP (Main Stack Pointer) and PSP (Process Stack
+  Pointer), do exist, and that is what an RTOS needs.
 - **Documents for this course**:
   1. **Cortex-M0+ Devices Generic User Guide** (`docs/Cortex-M0/dui0662b_...pdf`,
      already used in the bare-metal course) -- this time you read the
-     exception model (PendSV, SVCall, SysTick) in detail.
+     exception model in detail: PendSV (pendable service: an exception that
+     software can request), SVCall (supervisor call: the exception raised by
+     the `SVC` instruction) and SysTick.
   2. **FreeRTOS Kernel source tree** (you'll vendor it; not in `docs/`) --
      the code is the final reference. Repo: `FreeRTOS/FreeRTOS-Kernel` on
      GitHub. This guide was checked against release **V11.3.3**. Port
@@ -38,10 +46,10 @@ verify against datasheets and the RTOS source.
      `ARM-software/abi-aa`, file `aapcs32`) -- tells you which registers a
      function must preserve, so you know what a context switch has to save.
 
-> Action 0: in `dui0662b`, read Chapter 2: section 2.1 ("Programmers
+> Action 0: in `dui0662b` (`docs/Cortex-M0/dui0662b_cortex_m0p_dgug.pdf`), read Chapter 2: section 2.1 ("Programmers
 > model": the stacks and the CONTROL register) and section 2.3 ("Exception
 > model"). Find the descriptions of **SVCall** and **PendSV**, the
-> **Main Stack Pointer (MSP)** vs **Process Stack Pointer (PSP)**, and what
+> **MSP** vs **PSP**, and what
 > happens **automatically** when an exception is taken on Cortex-M0+ (the
 > "stack frame"). Write down which registers the hardware pushes and which
 > it does not. This is the foundation of context switching.
@@ -63,7 +71,7 @@ verify against datasheets and the RTOS source.
 |                                 | 9 | A producer/consumer with a queue |
 |                                 | 10 | A UART driver that plays nicely with the scheduler |
 | **V. Going further** | 11 | Common pitfalls, idle hook, low power |
-|                      | 12 | What to integrate next: CMSIS-RTOS API, WiFi, tickless idle |
+|                      | 12 | What to integrate next: CMSIS-RTOS API (CMSIS: Common Microcontroller Software Interface Standard, from Arm; API: application programming interface, the functions a library offers), WiFi, tickless idle |
 | **Appendices** | A | Glossary |
 |                | B | `FreeRTOSConfig.h` field reference |
 |                | C | Practical comparison: the same program in five RTOSes |
@@ -81,10 +89,11 @@ interfering with the others' timing.**
 
 ### 1.1 Mental model
 
-An RTOS turns one CPU into the *illusion* of many CPUs, each running one
+An RTOS turns one CPU (central processing unit: the processor core) into
+the *illusion* of many CPUs, each running one
 "task" (a.k.a. thread). At any instant only one task is actually executing;
 the **scheduler** decides which. A task that is waiting on a timer, a
-queue, a semaphore, or an I/O event is *blocked* and consumes no CPU until
+queue, a semaphore, or an I/O (input/output) event is *blocked* and consumes no CPU until
 the event happens.
 
 ### 1.2 What you give up
@@ -110,8 +119,9 @@ the event happens.
 
 ### 1.4 When you do *not* want an RTOS
 
-- Single-purpose hard-real-time control loops where one timer ISR is the
-  whole program.
+- Single-purpose hard-real-time control loops where one timer ISR
+  (interrupt service routine: the function that handles an interrupt) is
+  the whole program.
 - Very small RAM (a few KiB), where each task stack takes a large part of
   the memory.
 - Code where every cycle is accounted for and the scheduler overhead is
@@ -133,20 +143,20 @@ The realistic candidates for this class of part:
 
 | RTOS | License | SAMD21 / MKR1000 support | Notes |
 |---|---|---|---|
-| **FreeRTOS** | MIT (since V10.0.0) | CPU port `portable/GCC/ARM_CM0` (for Cortex-M0 and M0+); no board files, you bring your own | The default choice. Large community, the free book, vendor backing (AWS). What this course uses. |
-| **ChibiOS/RT** | GPL 3 (check the project site for other licence terms) | No SAMD21 port in the main repo; a community SAMD21 HAL port is in `ChibiOS-Contrib` (`os/hal/ports/SAM/SAMD21A`) | Kernel and HAL come together. |
-| **Zephyr** | Apache 2.0 | Board `samd21_xpro`; Arduino `zero` and `mkrzero`, but no MKR1000 board | Huge scope: drivers, networking, BLE. Uses Kconfig and devicetree. Large for 32 KiB SRAM, but worth knowing. |
-| **NuttX** | Apache 2.0 | `arch/arm/src/samd2l2`, boards such as `samd21-xplained` and `arduino-m0` | POSIX-style API (looks like Linux). PX4 autopilot runs on it. Good if you want your `pthread_create` habits to carry over. |
-| **RIOT OS** | LGPL 2.1 | Has an `arduino-mkr1000` board in-tree | IoT-focused. |
+| **FreeRTOS** | MIT (the MIT License, a short permissive licence; since V10.0.0) | CPU port `portable/GCC/ARM_CM0` (for Cortex-M0 and M0+); no board files, you bring your own | The default choice. Large community, the free book, vendor backing (AWS). What this course uses. |
+| **ChibiOS/RT** | GPL 3 (GNU General Public License: if you ship firmware built with it, you must also give out its source code under the GPL; check the project site for other licence terms) | No SAMD21 port in the main repo; a community SAMD21 HAL (hardware abstraction layer: drivers that hide chip details) port is in `ChibiOS-Contrib` (`os/hal/ports/SAM/SAMD21A`) | Kernel and HAL come together. |
+| **Zephyr** | Apache 2.0 | Board `samd21_xpro`; Arduino `zero` and `mkrzero`, but no MKR1000 board | Huge scope: drivers, networking, BLE (Bluetooth Low Energy). Uses Kconfig and devicetree. Large for 32 KiB SRAM, but worth knowing. |
+| **NuttX** | Apache 2.0 | `arch/arm/src/samd2l2`, boards such as `samd21-xplained` and `arduino-m0` | POSIX-style API (POSIX: Portable Operating System Interface, the Unix standard API; looks like Linux). PX4 autopilot runs on it. Good if you want your `pthread_create` habits to carry over. |
+| **RIOT OS** | LGPL 2.1 (GNU Lesser General Public License: a weaker form of the GPL) | Has an `arduino-mkr1000` board in-tree | Focused on IoT (Internet of Things: small networked devices). |
 | **Eclipse ThreadX** (formerly Azure RTOS ThreadX) | MIT | CPU port `ports/cortex_m0`; no SAMD21 board files | Small, regular API. Community smaller than FreeRTOS's. |
 | **Mbed OS** | Apache 2.0 | -- | Arm has announced end of life for Mbed (see the `ARMmbed/mbed-os` README). Skip for new projects. |
 | **embOS** (SEGGER) | commercial | Check SEGGER's list of ports | Proprietary. Check SEGGER's licence terms for free use. |
-| **Apache Mynewt** | Apache 2.0 | `hw/mcu/atmel/samd21xx` and an `arduino_zero` BSP | Apache Software Foundation project. |
+| **Apache Mynewt** | Apache 2.0 | `hw/mcu/atmel/samd21xx` and an `arduino_zero` BSP (board support package: the code for one board) | Apache Software Foundation project. |
 
 The support column was checked in each project's GitHub repository.
 
 Flash size: the Module 8 program of this course (two tasks, FreeRTOS
-V11.3.3, GCC 15.2, `-O2`, `--gc-sections`, `heap_4`) is about 6 KiB of
+V11.3.3, GCC (GNU Compiler Collection) 15.2, `-O2`, `--gc-sections`, `heap_4`) is about 6 KiB of
 `.text` in a test build. For the other kernels, do not trust numbers from
 marketing pages: measure (see the action at the end of Appendix C).
 
@@ -157,7 +167,8 @@ For any of these on a non-tier-1 board, you'll do some work:
 1. The kernel itself is **CPU-portable** -- it has a port for ARMv6-M
    (Cortex-M0/M0+), so the scheduler, context switch, and tick interrupt
    are already written for you.
-2. The **board/chip-specific glue** (clock setup, GPIO, UART driver,
+2. The **board/chip-specific glue** (clock setup, GPIO [general-purpose
+   input/output: pins that software reads or drives], UART driver,
    `FreeRTOSConfig.h` tuning) is what you provide. **You already wrote most
    of this in the bare-metal course.**
 
@@ -217,7 +228,8 @@ SP+0x00  R0    <- SP points here after the push
 
 The currently-active stack pointer (MSP or PSP) is used. The hardware
 loads `LR` with a special `EXC_RETURN` value. When the handler later puts
-that value into the PC (with `BX LR` or a `POP {..., PC}`), the core
+that value into the PC (program counter: the register with the address of
+the code being run), with `BX LR` or a `POP {..., PC}`, the core
 knows it is an exception return, and the value tells it which stack to
 pop the frame from and whether to use MSP or PSP afterwards.
 
@@ -248,10 +260,12 @@ On the SAMD21 the CONTROL register's privilege bit (nPRIV) does not exist
 (no unprivileged mode, Table 11-1), but the stack-select bit does. So
 tasks run privileged on PSP. That is all FreeRTOS needs on this chip.
 
-> Action: find the instruction(s) that read/write MSP and PSP. (Hint:
-> `MRS` and `MSR` with special-register names.) Also find how to switch
-> the active stack pointer for thread mode (a bit in the CONTROL register),
-> and read the note below the CONTROL register table: which instruction
+> Action: in `dui0662b` (`docs/Cortex-M0/dui0662b_cortex_m0p_dgug.pdf`), find the
+> instruction(s) that read/write MSP and PSP. (Hint: `MRS` and `MSR`,
+> sections 3.7.6 and 3.7.7, with special-register names.) Also find how to switch
+> the active stack pointer for thread mode (a bit in the CONTROL register,
+> section 2.1.3), and read the note below the CONTROL register table
+> (Table 2-8): which instruction
 > must follow the write?
 
 ### 3.4 PendSV: the context-switch trampoline
@@ -277,7 +291,7 @@ Why context switches happen in PendSV specifically:
 
 ### 3.5 SysTick: the heartbeat
 
-The OS tick is exactly the SysTick you already met in bare-metal
+The OS (operating system) tick is exactly the SysTick you already met in bare-metal
 Module 10. Each tick:
 
 1. SysTick ISR fires (preempting whatever task is running).
@@ -304,7 +318,7 @@ port (V11.1.0 and later, with the MPU disabled) uses `SVC` exactly once:
 `svc`. The first task's stack already holds a prepared frame: when a task
 is created, `pxPortInitialiseStack()` in `port.c` writes a fake stack
 frame (and fake saved R4--R11) as if the task had been switched out. The
-SVC handler loads that task's stack pointer into PSP, switches thread
+SVC (supervisor call) handler loads that task's stack pointer into PSP, switches thread
 mode to PSP, and does `BX` with the `EXC_RETURN` value "thread mode,
 PSP". The hardware pops the fake frame, and the first task starts.
 After that, the kernel never needs SVC again on M0+ -- all switching is
@@ -312,8 +326,10 @@ PendSV. (Older ports, such as V11.0.1, started the first task without
 SVC. If you are curious, compare the two.)
 
 > Question: `vStartFirstTask()` runs `cpsie i` just before `svc`. Why?
-> Read the `SVC` instruction description in `dui0662b` (section 3.7.10):
-> what happens if `SVC` executes while PRIMASK is set?
+> Read the `SVC` instruction description in `dui0662b`
+> (`docs/Cortex-M0/dui0662b_cortex_m0p_dgug.pdf`, section 3.7.10):
+> what happens if `SVC` executes while PRIMASK (Priority Mask Register) is
+> set?
 
 > Output of this module on paper:
 >
@@ -389,8 +405,8 @@ L temporarily inherits H's priority. FreeRTOS mutexes support this
 | **Counting semaphore** | Pool of N resources; gate N concurrent users. | Increment up to a max. |
 | **Mutex** | Mutual exclusion on a shared resource. | Priority inheritance. **Not** ISR-safe. |
 | **Recursive mutex** | Same task can take the mutex multiple times. | Must be given back as often as it was taken. |
-| **Queue** | Pass data between tasks/ISRs, FIFO. | Copy-by-value. ISR-safe variants. |
-| **Stream buffer** | Variable-length byte streams (e.g. UART RX). | Only one writer and one reader (task or ISR) at a time. |
+| **Queue** | Pass data between tasks/ISRs, FIFO (first in, first out). | Copy-by-value. ISR-safe variants. |
+| **Stream buffer** | Variable-length byte streams (e.g. UART RX, receive). | Only one writer and one reader (task or ISR) at a time. |
 | **Message buffer** | Like stream buffer but message-delimited. | Same one-writer, one-reader rule. |
 | **Event group** | 24 boolean flags (with 32-bit ticks); tasks wait on combinations. | "Wait for flags 1 AND 3" or "1 OR 3". |
 | **Task notification** | Lightweight per-task signalling. | Faster and uses less RAM than a semaphore (book, Chapter 10); usually the right tool. |
@@ -442,17 +458,183 @@ Optional, but the module that teaches the most. Plan for a weekend.
 6. **`scheduler_start()`** that uses SVCall (or equivalent) to switch
    into PSP and execute the first task.
 
-### 6.3 Hints for the tricky parts
+### 6.3 What you need beyond the startup file -- a primer
+
+Bare-metal Module 7.1 gave you the line grammar, the low/high register
+split, `ldr`/`str`/`adds`/`cmp`/`b`/`bl`/`bx`, and the directives. This
+section adds what a context switch needs. The reference is again
+`dui0662b` (`docs/Cortex-M0/dui0662b_cortex_m0p_dgug.pdf`), chapter 3.
+
+#### What goes in C and what goes in assembly
+
+Write everything in C except two handlers: `PendSV_Handler` and
+`SVC_Handler`. Put those in their own file, `switch.S`, with the same
+three header lines as your `startup.S`. The reason: a C function changes
+the stack before your first line runs. A C handler that calls a function
+starts with `push {r7, lr}` at `-O0` and with `push {r4, lr}` at `-O2`
+(checked with the 15.2 toolchain, `arm-none-eabi-gcc -S`). In a context
+switch you must know exactly which registers are where, so you write
+these two handlers yourself.
+
+`task_create()`, the scheduler function, `yield()` and
+`scheduler_start()` stay in C.
+
+#### Sharing data between C and assembly
+
+- A C variable is visible to assembly only if it is **not** `static`.
+  Declare for example `struct tcb *current;` in C. In assembly,
+  `ldr r1, =current` loads its address and `ldr r1, [r1]` its value (the
+  pointer). If the saved stack pointer is the **first** member of the
+  struct, `ldr r0, [r1]` reads it and `str r0, [r1]` writes it.
+- A C function can be called from assembly with `bl name`. The AAPCS
+  (`docs/Cortex-M0/aapcs32-2026Q3.pdf`, 6.1.1 "Core registers") lets that
+  function overwrite r0--r3 and r12. Any value you still need after the
+  `bl` must be in r4--r11 or on the stack.
+- `bl` writes the return address into LR (link register). In an
+  exception handler, LR holds the `EXC_RETURN` value (3.2) that you need
+  for the return at the end.
+
+#### The instructions you need
+
+In addition to the table in bare-metal Module 7.1:
+
+| Instruction | What it does | `dui0662b` section |
+|---|---|---|
+| `mrs r0, psp` | copy a special register (here PSP) into a general register | 3.7.6 |
+| `msr psp, r0` | copy a general register into a special register | 3.7.7 |
+| `push {r4-r7, lr}` / `pop {r4-r7, pc}` | save registers on the current stack / load them back; `pop` into PC also returns | 3.4.6 |
+| `stmia r0!, {r4-r7}` / `ldmia r0!, {r4-r7}` | store / load several registers at **increasing** addresses, starting at the address in r0. The `!` writes the end address back into r0 | 3.4.5 |
+| `mov r4, r8` | copy any register into any other, high ones included; flags unchanged | 3.5.5 (see its examples) |
+| `subs r0, r0, #32` | subtract a constant (0--255 in this form) | 3.5.1 |
+| `isb` | instruction synchronization barrier: the instructions after it see the effect of the instructions before it | 3.7.5 |
+| `svc #0` | raise the SVCall exception | 3.7.10 |
+| `cpsid i` / `cpsie i` | disable / enable interrupts (set / clear PRIMASK) | 3.7.2 |
+| `bx r0` with an `EXC_RETURN` value in r0 | exception return; the value selects the stack and mode | 2.3.6, Table 2-12 |
+
+Things to notice (the last two checked with the 15.2 toolchain):
+
+- Read the "Restrictions" paragraphs of 3.4.5 and 3.4.6: which registers
+  may be in the list? This is the reason for the `push {r4-r11}`
+  question in 6.4.
+- There is no `stmdb` ("decrement before") on the M0+: `stmia` always
+  counts **up**. A stack grows **down**. Think about what this means for
+  where you start storing.
+- `mov` works with high registers, `movs` does not.
+
+#### Core registers you write from C
+
+Two registers in the System Control Block. Find their addresses in
+`dui0662b` Table 4-9 and use them like any other register in the
+bare-metal course (`*(volatile uint32_t *)address`):
+
+- **ICSR** (4.3.3, Table 4-11): bit 28, PENDSVSET. Writing 1 makes PendSV
+  pending. Writing 0 to the other bits has no effect, so you write
+  only this bit, no read-modify-write.
+- **SHPR3** (System Handler Priority Register 3, 4.3.8, Table 4-18):
+  the PendSV priority is in bits 23:16.
+
+To *read* a special register from C, for a check, use this one line of
+inline assembly (GCC "extended asm" syntax; `%0` is the C variable):
+
+```c
+uint32_t control;
+__asm volatile ("mrs %0, control" : "=r"(control));
+```
+
+#### Worked example: moving 8 words with `ldmia`/`stmia`
+
+This is not part of your scheduler, but it uses the same instructions and
+the same AAPCS rule. It copies 8 words from `src` to `dst`:
+
+```asm
+    .thumb_func
+    .global copy8_words
+copy8_words:                  @ r0 = dst, r1 = src (AAPCS: first two arguments)
+    push  {r4-r7}             @ r4-r7 belong to the caller: save them
+    ldmia r1!, {r4-r7}        @ r4..r7 = src[0..3], then r1 = r1 + 16
+    stmia r0!, {r4-r7}        @ dst[0..3] = r4..r7, then r0 = r0 + 16
+    ldmia r1!, {r4-r7}        @ src[4..7]
+    stmia r0!, {r4-r7}        @ dst[4..7]
+    pop   {r4-r7}             @ give the caller its r4-r7 back
+    bx    lr
+```
+
+(Tested on Cortex-M0 in QEMU (an emulator that runs Arm programs on
+your computer; `qemu-system-arm -M microbit -semihosting`): it copies all 8 words
+and does not touch the word after the end.) Questions for you: after the first `stmia`, where does r0
+point? Which address would the first `stmia` write to if you first did
+`subs r0, r0, #16`?
+
+#### An annotated skeleton
+
+Only the structure. The numbered comments are what you fill in:
+
+```asm
+    .syntax unified
+    .cpu cortex-m0plus
+    .thumb
+    .text
+
+    .thumb_func
+    .global PendSV_Handler
+PendSV_Handler:
+    @ 1. get the outgoing task's stack pointer (which register holds it?)
+    @ 2. make room for 8 words below it and store r4-r7, then r8-r11
+    @ 3. save the new stack pointer in the outgoing task's TCB
+    @ 4. call your C scheduler function (what happens to LR?)
+    @ 5. load the incoming task's saved stack pointer from its TCB
+    @ 6. load r8-r11 and r4-r7 back, in the order you stored them
+    @ 7. set PSP to the incoming task's hardware frame
+    @ 8. return with the EXC_RETURN value
+
+    .thumb_func
+    .global SVC_Handler
+SVC_Handler:
+    @ 1. load the first task's saved stack pointer
+    @ 2. skip (or load) the 8 software-saved words
+    @ 3. set PSP
+    @ 4. return with the EXC_RETURN value for "thread mode, PSP"
+```
+
+#### Common error symptoms and what they mean
+
+Reproduced with the 15.2 toolchain; the run-time ones in QEMU (Cortex-M0,
+the same ARMv6-M architecture). Without a debugger you only see a hang
+until you define `void HardFault_Handler(void)` in C that switches the
+LED (light-emitting diode) on and loops (your weak alias from bare-metal
+Module 7.2 makes this work). Do that first.
+
+- **`Error: cannot honor width suffix -- 'stmia r0,{r4-r7}'`** -- the `!`
+  is missing. On the M0+, `stmia` must write back (3.4.5).
+- **`Error: selected processor does not support 'stmdb r0!,{r4-r7}' in
+  Thumb mode`** -- no "decrement before" form on ARMv6-M.
+- **`Error: cannot honor width suffix -- 'movs r8,r4'`** -- use `mov`
+  for high registers.
+- **`undefined reference to 'current'`** at link time -- the C variable
+  is `static`.
+- **HardFault at the first switch into a task** -- the Thumb bit in the
+  fake frame is 0 (see 6.4), or `.thumb_func` is missing before a handler
+  label.
+- **`scheduler_start()` returns and `main` goes on** -- the SVC handler
+  returned with `EXC_RETURN` "thread mode, MSP". The core popped the
+  frame that the `svc` instruction itself pushed on MSP, and went back to
+  the code after `svc`.
+- **The first task runs, HardFault at the first `yield()`** -- LR was
+  overwritten by the `bl` in PendSV, and the handler returned with that
+  value instead of `EXC_RETURN`.
+
+### 6.4 Hints for the tricky parts
 
 - Faking a stack frame: at task creation, write onto the task's stack
   the values `{ xPSR=0x01000000, PC=task_fn, LR=task_exit_stub, R12=0,
   R3=0, R2=0, R1=0, R0=arg }` in the layout of the stack frame from 3.2
-  (xPSR at the highest address, R0 at the lowest). Below them, write 8
+  (xPSR, the combined Program Status Register, at the highest address, R0
+  at the lowest). Below them, write 8
   more words for R4--R11, in the order your PendSV handler pops them.
-  Save the resulting SP in the TCB. Keep the frame 8-byte aligned (the
+  Save the resulting SP (stack pointer) in the TCB. Keep the frame 8-byte aligned (the
   hardware aligns its own frames to a double-word address).
-- `xPSR=0x01000000` sets the Thumb bit (EPSR bit 24, `dui0662b` 2.1.3);
-  without it, you'll fault on the first instruction.
+- `xPSR=0x01000000` sets the Thumb bit (bit 24 of EPSR, the Execution
+  Program Status Register; `dui0662b` 2.1.3); without it, you'll fault on the first instruction.
 - `task_exit_stub` is a function that loops forever -- "what to do if a
   task returns" -- because pop-into-task is a one-way trip.
 - ARMv6-M limits for the PendSV handler: try to assemble
@@ -460,12 +642,54 @@ Optional, but the module that teaches the most. Plan for a weekend.
   What does the assembler say? Which registers can `stmia`/`ldmia` use on
   M0+, and how do you get R8--R11 into them? (FreeRTOS's
   `PendSV_Handler` in `portasm.c` shows one way, after you tried.)
-- If your PendSV handler calls a C function with `bl`, LR is overwritten.
-  But LR holds the `EXC_RETURN` value you need at the end. Save it first.
+- If your PendSV handler calls a C function with `bl`, LR is overwritten,
+  but LR holds the `EXC_RETURN` value you need at the end. Save it first.
 
-> Action: get one task running. Then two. Then `delay()` between them.
-> You are done when two LEDs blink at different rates from two tasks on
-> one CPU.
+### 6.5 Do it in four steps
+
+Check each step before you go on. The checks use the LED and your polled
+`uart_puts` from the bare-metal course.
+
+**Step A -- PendSV fires.** No tasks yet. Write `yield()` (one write to
+ICSR) and a `PendSV_Handler` **in C** that only counts. In `main`, set
+the PendSV priority to the lowest level, call `yield()` three times and
+print the counter.
+
+> Check: the counter is 3. Also print SHPR3 after your write: which bits
+> stayed set, and why (4.3.8)? You need this answer again in 7.6.
+
+**Step B -- one task starts.** Write `task_create()` with the fake frame
+(6.4) and an `SVC_Handler` in `switch.S`. `scheduler_start()` sets
+`current` to the first task and executes `svc #0`. The task prints a line
+and then loops.
+
+> Check: the task's line appears, and a line you print in `main` after
+> `scheduler_start()` never appears. In the task, read CONTROL with the
+> inline-assembly line from 6.3: bit 1 (SPSEL, the stack-select bit,
+> `dui0662b` 2.1.3) must be 1, so the task runs on PSP. Print the address
+> of a local variable of the task: it must lie inside that task's stack
+> array.
+
+**Step C -- two tasks switch.** Replace the C `PendSV_Handler` from step
+A with the assembly one. Two tasks each print their name and a local
+counter, then call `yield()`.
+
+> Check: the output alternates (`A 1`, `B 1`, `A 2`, `B 2`, ...), and each
+> task's counter goes up by exactly 1. A counter that jumps or resets
+> means a register or the stack pointer was not restored correctly.
+
+**Step D -- `delay()`.** Your SysTick handler counts ticks. `delay(n)`
+stores the wake-up tick in the TCB and yields; the scheduler skips tasks
+whose wake-up tick has not come yet. Question before you write it: what
+must the scheduler do when *every* task is waiting? (Module 4.4.)
+
+> Check: two LEDs, or the LED and a UART line, at two different rates
+> from two tasks. Check one rate with a stopwatch: at 1 ms per tick, a
+> task that toggles the LED and calls `delay(500)` toggles it 20 times in
+> 10 s.
+
+After it works, compare your `PendSV_Handler` with FreeRTOS's in
+`portable/GCC/ARM_CM0/portasm.c`.
 
 ---
 
@@ -521,10 +745,19 @@ your `FreeRTOSConfig.h`.
 The kernel calls `memcpy` and `memset`. With `-nostdlib` you must provide
 them, exactly as in the bare-metal course (Module 8).
 
-> Action (after you wrote your `FreeRTOSConfig.h` in 7.4 -- every kernel
-> file includes it): get the kernel compiling against your existing
-> bare-metal build. It should produce a few object files. You do not
-> call any FreeRTOS function yet, so nothing kernel-related needs to link.
+**Step A -- the include paths.** Add only `tasks.c` to your Makefile, with
+the kernel `include/` directory as the only `-I`, and build. It fails.
+Read the message: which file is missing, and which file includes it?
+Create an **empty** `FreeRTOSConfig.h` in your config directory, add that
+directory to `-I`, and build again. Now the messages tell you two things:
+which other include directory is missing (add it), and what the kernel
+expects from your config.
+
+> Check: with the empty config and both kernel directories in `-I`, no
+> message says `No such file or directory` any more. What is left are
+> lines such as `#error Missing definition: configMINIMAL_STACK_SIZE must
+> be defined in FreeRTOSConfig.h` and `#error configENABLE_MPU must be
+> defined`. Keep this list: 7.4 answers it. Step B is at the end of 7.4.
 
 ### 7.4 `FreeRTOSConfig.h` essentials
 
@@ -567,6 +800,43 @@ The last three options each make you write a hook function
 
 Appendix B lists more fields with notes.
 
+**Step B -- the whole kernel compiles.** Copy the template, make the
+changes above, and add all files from 7.3 to your Makefile. You do not
+call any FreeRTOS function yet, so nothing kernel-related needs to link
+yet: build only the object files.
+
+> Check: you get nine object files (six from the kernel root, `port.o`,
+> `portasm.o`, `heap_4.o`) without errors. `arm-none-eabi-nm` on
+> `port.o` and `portasm.o` lists `SVC_Handler`, `PendSV_Handler` and
+> `SysTick_Handler` with type `T` (defined). `port.o` also lists two of
+> them with type `U` (used, defined elsewhere): which code in `port.c`
+> uses them? (7.5 has the answer.)
+
+Common error symptoms in 7.3 to 7.5 (reproduced with V11.3.3 and the
+15.2 toolchain):
+
+- **`fatal error: portmacro.h: No such file or directory`** -- the
+  port directory is not in `-I`.
+- **`#error configKERNEL_PROVIDED_STATIC_MEMORY cannot be set to 1 when
+  using an MPU port`** (from `tasks.c`) -- the template still has
+  `configENABLE_MPU` set to 1.
+- **`#error configENABLE_MPU must be defined in FreeRTOSConfig.h`** (from
+  `portmacro.h`) -- you deleted the line instead of setting it to 0.
+- **`undefined reference to 'memset'`** or **`'memcpy'`** at link time --
+  see 7.3. If you write them yourself, compile that file with
+  `-fno-builtin` (bare-metal Module 8.2). Without it, GCC can turn the
+  loop in your `memset` into a call to `memset`: the function calls
+  itself until the stack overflows, and you get a HardFault in the first
+  `xTaskCreate` (seen in QEMU).
+- **`undefined reference to '__aeabi_uidiv'`** -- a division in the
+  kernel needs libgcc: add `-lgcc` (bare-metal Module 8.2). In the test
+  build this came only without `--gc-sections`.
+- **`undefined reference to 'vApplicationStackOverflowHook'`** (or
+  another `vApplication...` name) -- a hook that your config switches on
+  is missing (see above).
+- **`multiple definition of 'SysTick_Handler'`** and **`undefined
+  reference to 'vPortSVCHandler'`** -- see 7.5.
+
 ### 7.5 The three handlers FreeRTOS needs from your vector table
 
 In your `startup.S` vector table, the slots for **SVCall**, **PendSV**,
@@ -602,7 +872,8 @@ change in `startup.S`. Two things to check:
 `xPortStartScheduler()` also checks, with `configASSERT`, that the SVCall
 and PendSV entries of the vector table really point to `SVC_Handler` and
 `PendSV_Handler` (option `configCHECK_HANDLER_INSTALLATION`, on by
-default). It finds the table through VTOR. So VTOR must point to *your*
+default). It finds the table through VTOR (Vector Table Offset Register:
+holds the address of the vector table). So VTOR must point to *your*
 table at 0x2000. This is the question from bare-metal Module 7.3: does
 the bootloader set VTOR before it jumps to your app, or must you?
 
@@ -625,7 +896,8 @@ Controller", says the same). What this means for FreeRTOS:
 2. On Cortex-M3 and larger, an ISR that calls `*FromISR` APIs must have a
    priority numerically greater than or equal to
    `configMAX_SYSCALL_INTERRUPT_PRIORITY`, because the port masks only
-   part of the interrupts with BASEPRI. ARMv6-M has no BASEPRI. The
+   part of the interrupts with BASEPRI (Base Priority Mask Register:
+   blocks interrupts from a set priority down). ARMv6-M has no BASEPRI. The
    ARM_CM0 port masks **all** interrupts (PRIMASK, `cpsid i`) in its
    critical sections and does not use `configMAX_SYSCALL_INTERRUPT_PRIORITY`
    at all. **So on M0+, an ISR of any priority may call FromISR APIs.**
@@ -649,7 +921,8 @@ choose the static one.
   0.8 KiB of `.text` at `-O2` in a test build); the bigger gain is that
   you no longer reserve a heap array "just in case".
 - **Coding standards**: standards for safety-related software often
-  restrict dynamic memory. Look up what MISRA C says about `malloc` and
+  restrict dynamic memory. Look up what MISRA C (rules for safe C from the
+  Motor Industry Software Reliability Association) says about `malloc` and
   `free` if this matters to you.
 - **No fragmentation**: irrelevant for create-once-at-startup patterns but
   matters if you ever delete/recreate tasks.
@@ -814,11 +1087,24 @@ Note the units: the third argument of `xTaskCreate` is the stack depth
 in **words** (4 bytes each on this port), not bytes. 128 words = 512
 bytes.
 
-> Action: build, flash, observe. Then answer from your build: how much
-> flash does the kernel add (`arm-none-eabi-size`, map file)? How much of
-> `configTOTAL_HEAP_SIZE` do the two tasks, the idle task and the timer
-> task use? (`xPortGetFreeHeapSize()` after `xTaskCreate`, printed over
-> UART, tells you.)
+Do it in three steps:
+
+**Step A -- one task.** Create only `blink_task`.
+
+> Check: the LED changes every 500 ms, so 10 on-off periods take 10 s.
+> If they take a constant factor longer or shorter, see 8.1.
+
+**Step B -- the second task.** Add `heartbeat_task`.
+
+> Check: `alive` appears once per second while the LED keeps its rate.
+
+**Step C -- measure.** How much flash does the kernel add
+(`arm-none-eabi-size` before and after, and the map file)? How much of
+`configTOTAL_HEAP_SIZE` do the two tasks, the idle task and the timer
+task use? `xPortGetFreeHeapSize()` (declared in `portable.h`) tells you.
+Note that `vTaskStartScheduler()` creates the idle task and the timer
+task itself (read its first lines in `tasks.c`), so print the value
+from inside a task, not only from `main`.
 
 > If something does not work: if the LED blinks but the UART stays
 > silent, first check that the UART still works without the kernel. If
@@ -857,9 +1143,11 @@ communicate do.
 
 ### 9.1 Spec
 
-- Task A reads a button (PORT input, optionally with an EIC interrupt
+- Task A reads a button (PORT input, optionally with an EIC (External
+  Interrupt Controller: SAMD21 peripheral for pin interrupts) interrupt
   on edge). Look at the schematic: is there a user button on the board
-  besides reset? If not, wire one from a free pin to GND and enable the
+  besides reset? If not, wire one from a free pin to GND (ground, 0 V) and
+  enable the
   pin's internal pull-up (a press then reads as 0).
 - Task B drives the LED in patterns depending on what Task A sends.
 - A FreeRTOS queue carries enum messages from A to B.
@@ -924,22 +1212,139 @@ toggle period. The task sleeps when nothing happens.
 > Questions on the sketch: the button task only ever sends
 > `CMD_BLINK_FAST` -- make it cycle through the three commands. And in
 > which state is the LED after `CMD_OFF`? (Follow the loop: what happens
-> right after the `switch`?) Fix it.
+> right after the `switch`?) Fix it. One more: with the internal pull-up
+> from 9.1, what does `gpio_read` return while the button is pressed?
+> Does the sketch then react to the press or to the release?
 
-> Variation: do the button via EIC interrupt, and have the ISR call
-> `xQueueSendFromISR`. This is the canonical "ISR talks to task" pattern.
-> Unlike SysTick, the EIC is an external interrupt: you must also enable
-> its line in the NVIC (find its interrupt number in the SAMD21 datasheet,
-> 11.2.2 "Interrupt Line Mapping").
+### 9.3 Peripheral interrupts on the SAMD21 -- a primer
+
+In the bare-metal course you used only one exception, SysTick, and that
+one is part of the core. A SAMD21 peripheral, such as the EIC, reaches
+the core through the NVIC (Nested Vectored Interrupt Controller: the
+Cortex-M interrupt controller). The SAMD21 datasheet
+(`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`, 11.2.2 "Interrupt
+Line Mapping") describes the chain. For a handler to run, three things
+must be true:
+
+1. **The peripheral asks.** Its flag in INTFLAG (Interrupt Flag Status
+   and Clear register) is set *and* the same bit is set in its INTENSET
+   (Interrupt Enable Set) register. INTENCLR (Interrupt Enable Clear)
+   clears the enable bit.
+2. **The NVIC lets it through.** The bit for the peripheral's line is set
+   in NVIC_ISER (`dui0662b` 4.2.1; address in Table 4-2). Without this,
+   the interrupt becomes pending but is never taken (4.2.1). The line
+   numbers are in the datasheet, Table 11-3.
+3. **Interrupts are enabled globally** (PRIMASK clear). After
+   `vTaskStartScheduler()` the port does this for you (3.6).
+
+**The handler name.** Line *n* uses the vector at offset `0x40 + 4n`
+(`dui0662b` 2.3.4, Figure 2-1). If your startup file from bare-metal
+Module 7.2 has one weak alias per line, you only define a C function
+with that name.
+
+**Clearing the flag.** The request stays active until the flag is
+cleared (datasheet, for example 21.6.6 for the EIC). If your handler
+returns with the flag still set, the core takes the interrupt again at
+once (`dui0662b` 4.2.6), forever. How a flag is cleared differs per
+flag: read the bit description in the INTFLAG register of the
+peripheral. Some are cleared by writing 1, some only by reading or
+writing another register.
+
+#### Worked example: a software interrupt wakes a task
+
+You can test the NVIC part without any peripheral: writing a bit to
+NVIC_ISPR makes that line pending, as if the peripheral had asked
+(`dui0662b` 4.2.3 and 4.2.6). This example uses the line of the RTC
+(Real-Time Counter: a SAMD21 timer that can run in standby), 3 in Table
+11-3. The RTC itself stays off, so its flag never asks, and each write
+runs the handler once. It wakes a task with a task notification, not a
+queue, but the structure is the one you need for the button:
+
+```c
+#define NVIC_ISER (*(volatile uint32_t *)0xE000E100)  /* dui0662b Table 4-2 */
+#define NVIC_ISPR (*(volatile uint32_t *)0xE000E200)
+#define RTC_LINE  3                                    /* datasheet Table 11-3 */
+
+static TaskHandle_t waiter;           /* set by xTaskCreate in main */
+
+void RTC_Handler(void) {              /* the weak alias name in your startup */
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(waiter, &woken);
+    portYIELD_FROM_ISR(woken);        /* switch on exit if the waiter has a higher priority */
+}
+
+static void waiter_task(void *arg) {  /* priority 2 */
+    (void)arg;
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        uart_puts("woken by interrupt\r\n");
+    }
+}
+
+static void trigger_task(void *arg) { /* priority 1 */
+    (void)arg;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        NVIC_ISPR = 1u << RTC_LINE;   /* "the peripheral asks" */
+    }
+}
+
+/* in main, before vTaskStartScheduler(): NVIC_ISER = 1u << RTC_LINE; */
+```
+
+(Tested with V11.3.3 in QEMU, Cortex-M0, with the handler on line 3:
+the line appears once for each trigger.) Remove the `NVIC_ISER` line and run it again: what
+happens, and which sentence in 4.2.1 says so?
+
+#### Common error symptoms
+
+- **The handler never runs.** The NVIC bit is not set, or the function
+  name does not match the name in your vector table. Check with
+  `arm-none-eabi-nm`: if your handler's name shows type `W` and the
+  address of `Default_Handler`, your C function has another name.
+- **Everything stops as soon as the first interrupt comes.** Either the
+  vector is still `Default_Handler` (it loops), or your handler does not
+  clear the flag and is entered again and again. In both cases the
+  tasks never run again; an LED toggle in the handler shows which one.
+
+### 9.4 Variation: the button by interrupt
+
+Do the button with the EIC (9.1) and let the ISR send the command with
+`xQueueSendFromISR`. This is the usual
+"ISR talks to task" pattern. Sources: the datasheet, chapter 21 "EIC";
+21.6.2.1 "Initialization" gives the order of the setup, and 21.5.3
+"Clocks" says which clocks the EIC needs. Which EIC line (EXTINT number)
+your pin has is in Table 7-1 "PORT Function Multiplexing", column A.
+
+**Step A -- the EIC sets its flag.** Configure the pin for function A,
+the EIC clocks and CONFIG (21.8.10: which SENSE value detects a press with
+your pull-up?), and enable the EIC. No interrupt yet: in a task, poll
+INTFLAG and print it when it changes.
+
+> Check: your EXTINT bit in INTFLAG becomes 1 when you press the button,
+> and 0 again after you clear it (21.8.8 says how).
+
+**Step B -- the handler runs.** Set INTENSET, the NVIC bit (EIC line from
+Table 11-3) and write the handler: clear the flag, count presses.
+
+> Check: the count (printed by a task) goes up when you press. Does it go
+> up by exactly 1 per press? If not, why? (Think about what a mechanical
+> contact does, and what your polled version in 9.2 did against it.)
+
+**Step C -- the handler talks to the task.** Replace the counter with
+`xQueueSendFromISR` and `portYIELD_FROM_ISR` (5.1), and remove the polling
+from `button_task`.
+
+> Check: the LED pattern changes on each press, as in the polled version.
 
 ---
 
 ## Module 10 -- A UART driver that plays nicely with the scheduler
 
-Your bare-metal UART driver probably busy-waits on the TX
+Your bare-metal UART driver probably busy-waits on the TX (transmit)
 "data register empty" flag. Inside an RTOS this wastes the CPU --
 during the ~87 us it takes to send one byte at 115200 baud (10 bits per
-byte with 8N1), *some other task could be running*.
+byte with 8N1: 8 data bits, no parity bit, 1 stop bit), *some other task could be running*.
 
 ### 10.1 The pattern
 
@@ -950,10 +1355,16 @@ byte with 8N1), *some other task could be running*.
   buffer is empty, disables the TX interrupt.
 - `uart_puts` enables the TX interrupt to kick off the chain.
 
-- Find in the SERCOM USART chapter which interrupt flag means "data
-  register empty" and which register enables it. Serial1 is SERCOM5:
-  find its NVIC line (datasheet 11.2.2) and enable it -- SERCOM
-  interrupts, unlike SysTick, go through the NVIC.
+- Find in the SERCOM (Serial Communication Interface: the SAMD21's
+  configurable serial peripheral) USART (universal synchronous and
+  asynchronous receiver/transmitter: the UART mode of a SERCOM) chapter
+  (datasheet, 26.6.4.2 "Interrupts" and 26.8.7 "INTFLAG") which flag
+  means "data register empty" and which one "a byte was received".
+  Serial1 is SERCOM5: find its NVIC line in Table 11-3. The three
+  conditions from 9.3 apply here too.
+- Read in 26.8.7 how each of these two flags is cleared. One of them
+  cannot be cleared by the ISR when there is nothing more to send. What
+  must the TX ISR do then, so that it is not entered again at once?
 
 For RX, symmetrically:
 
@@ -986,9 +1397,48 @@ owns the UART -- see 10.3.)
   a separate "log queue" and have a dedicated task drain it via the
   UART. ISRs should be short.
 
-> Action: rewrite your bare-metal UART driver with this pattern. Time
-> `uart_puts` and confirm it returns quickly even for long strings --
-> the bytes drain in the background.
+Rewrite your bare-metal UART driver in four steps. Keep the old polled
+`uart_puts` until step C replaces it.
+
+**Step A -- RX interrupt, no kernel objects.** Enable the receive
+interrupt (INTENSET and the NVIC line). The handler reads DATA and
+toggles the LED.
+
+> Check: each key you type in `picocom` toggles the LED once. If the LED
+> stays on or the tasks stop, the flag is not cleared (9.3).
+
+**Step B -- RX into a stream buffer.** Create it with
+`xStreamBufferCreate()` (look up both arguments in `stream_buffer.h`; a
+trigger level of 1 wakes the reader for every byte). The handler sends
+the byte with `xStreamBufferSendFromISR()` and ends with
+`portYIELD_FROM_ISR()`. A task blocks in `xStreamBufferReceive()` and
+echoes each byte with the old polled `uart_puts`.
+
+> Check: what you type comes back. Paste a line of about 50 characters:
+> it must come back complete.
+
+**Step C -- TX through a stream buffer.** The new `uart_puts` writes the
+string into a TX stream buffer and then enables the "data register empty"
+interrupt. The handler takes one byte with
+`xStreamBufferReceiveFromISR()` and writes it to DATA, or switches the
+interrupt off when the buffer is empty. RX and TX now share one handler:
+the requests of one peripheral are ORed together into one NVIC line
+(datasheet 11.2.2). Question: the "data register empty" flag is 1
+whenever DATA is empty, also while that interrupt is switched off. What
+must the handler test, besides INTFLAG, before it sends a byte?
+
+> Check: send a 100-character string and read `xTaskGetTickCount()`
+> before and after the `uart_puts` call. At 115200 baud, 100 bytes of 10
+> bits take 1000 / 115200 s = 8.7 ms. With the polled version the
+> difference is about 8 to 9 ticks (at 1 kHz). With the new version and
+> a TX buffer of at least 100 bytes it is 0 or 1: the bytes go out in the
+> background. All 100 characters must still arrive.
+
+**Step D -- two writers.** Let `blink_task` from Module 8 also print.
+Read the note at the top of `stream_buffer.h` again (10.2) and protect
+the writer side.
+
+> Check: the lines of the two tasks never mix inside a line.
 
 ---
 
@@ -1054,11 +1504,12 @@ void vApplicationIdleHook(void) {
 ```
 
 The CPU sleeps whenever no task is ready. With `SCR.SLEEPDEEP = 0`,
-`wfi` puts the SAMD21 into IDLE sleep (datasheet, PM chapter, 16.6.2.8
+`wfi` puts the SAMD21 into IDLE sleep (datasheet, PM (Power Manager)
+chapter, 16.6.2.8
 "Sleep Mode Controller"; the level comes from `PM.SLEEP.IDLE`).
 
-> Check before you rely on it: the SAMD21 datasheet says SysTick is
-> clocked by CLK_CPU (11.1.2), and Table 16-4 "Sleep Mode Overview" says
+> Check before you rely on it: the SAMD21 datasheet (`docs/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf`)
+> says SysTick is clocked by CLK_CPU (section 11.1.2), and Table 16-4 "Sleep Mode Overview" says
 > the CPU clock stops in every IDLE level. So does the SysTick interrupt
 > still wake the core from `wfi`? The datasheet does not say it directly.
 > A test on a MKR1000 (die revision D) says yes: SysTick kept counting
@@ -1097,11 +1548,12 @@ often. For *real* low power, look into FreeRTOS's **tickless idle**
   loop (examples in the SAM W25 software programming guide in `docs/`).
   Find in the driver source from which function your callbacks are
   called. Then run that loop in one task, and let the WINC's interrupt
-  output (IRQN) wake the task (a task notification from the EIC ISR)
+  output (IRQN, the module's interrupt request pin) wake the task (a task notification from the EIC ISR)
   instead of polling.
 - **A web server task**: let the socket callbacks post events (accept,
   data received) into a queue, and let a server task block on that
-  queue. The single-task HTTP server from the bare-metal course becomes
+  queue. The single-task HTTP (Hypertext Transfer Protocol: the web
+protocol) server from the bare-metal course becomes
   a clean producer/consumer that can handle several sockets.
 - **Software timers**: `xTimerCreate` for periodic and one-shot
   callbacks that don't justify a whole task.
@@ -1491,7 +1943,7 @@ int main(int argc, char *argv[]) {
 | Thread "starting" | Explicit `xTaskCreate` | Explicit `chThdCreateStatic` | Defined at build time by macros, start at boot | Explicit `tx_thread_create` with `TX_AUTO_START` | Explicit `pthread_create` |
 | Queue/mailbox carries | Arbitrary item size | Single `msg_t` (word) | Arbitrary item size | Multiples of `ULONG` | Arbitrary byte buffer |
 | API verb style | `xQueueSend`, `vTaskDelay` | `chMBPost`, `chThdSleep` | `k_msgq_put`, `k_msleep` | `tx_queue_send`, `tx_thread_sleep` | `mq_send`, `usleep` |
-| HAL bundled? | No -- bring your own | Yes -- ChibiOS HAL | Yes -- device drivers + DT | No | Yes -- POSIX drivers |
+| HAL bundled? | No -- bring your own | Yes -- ChibiOS HAL | Yes -- device drivers + DT (devicetree) | No | Yes -- POSIX drivers |
 | First-class config | `FreeRTOSConfig.h` | `chconf.h` + `halconf.h` | Kconfig | `tx_user.h` | Kconfig |
 | Non-blank lines in the listing above | 29 | 33 | 21 | 38 | 32 |
 
@@ -1502,7 +1954,7 @@ int main(int argc, char *argv[]) {
 - **ChibiOS** if you want a static resource model and a HAL that comes
   with the kernel. (For the SAMD21, the HAL port is only in the community
   `ChibiOS-Contrib` repo.)
-- **Zephyr** if your project will grow into networking/BLE/USB at
+- **Zephyr** if your project will grow into networking/BLE/USB (Universal Serial Bus) at
   some point and you want one ecosystem to bring you there.
   Expect to learn Kconfig and devicetree (devicetree is explained in
   Module 6 of the Linux course).
