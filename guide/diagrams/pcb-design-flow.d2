@@ -1,0 +1,23 @@
+# From idea to working board (PCB course map)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: down
+bench: "1. Bench tests\nbreakouts + your MKR1000"
+kicad: "2. KiCad" {
+  direction: right
+  sch: "Schematic"
+  erc: "ERC"
+  fp: "Footprints"
+  pcb: "Layout"
+  drc: "DRC"
+  sch -> erc -> fp -> pcb -> drc
+}
+fab: "3. Fab outputs\nGerber, drill, BOM, CPL"
+order: "4. Order PCB + PCBA\nimport to CH"
+build: "5. Hand-solder\nconnectors, THT parts"
+up: "6. Bring-up\nSWD, bootloader, tests"
+box: "7. Enclosure\nbuild123d + slicer"
+bench -> kicad
+kicad -> fab -> order -> build -> up -> box
+up -> kicad: "rev B" {style.stroke-dash: 3}

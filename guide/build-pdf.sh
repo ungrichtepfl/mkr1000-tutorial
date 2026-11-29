@@ -17,6 +17,7 @@ declare -a GUIDES=(
     "mkr1000-baremetal-course:Bare-metal MKR1000: a self-guided course"
     "mkr1000-rtos-course:Adding an RTOS to your MKR1000: a self-guided course"
     "mkr1000-linux-yocto-course:Embedded Linux and Yocto: a self-guided course"
+    "mkr1000-pcb-course:Designing your own MKR1000-class board: a self-guided course"
 )
 
 normalise() {

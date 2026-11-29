@@ -1,0 +1,15 @@
+# First power-on: what to check in what order (PCB course Module 12)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: down
+look: "1. Look: solder bridges, part orientation\n(no power)"
+ohm: "2. Resistance of each rail to GND\n(no power)"
+supply: "3. Bench supply with low current limit\nno battery, no USB"
+rail: "4. Rails: 5 V node, 3.3 V, VDDCORE\ncurrent draw as expected?"
+swd: "5. SWD: OpenOCD sees the SAMD21?"
+boot: "6. Flash bootloader via SWD\n(needs the 32.768 kHz crystal)"
+usb: "7. USB: board enumerates?"
+per: "8. Peripherals: WiFi chip ID,\ncrypto chip at 0x60, LEDs"
+bat: "9. Battery: charging, battery-only run,\nprotection cut-off"
+look -> ohm -> supply -> rail -> swd -> boot -> usb -> per -> bat

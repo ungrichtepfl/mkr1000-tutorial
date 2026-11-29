@@ -1,0 +1,16 @@
+# Enclosure as code: from the KiCad board to a print (PCB course Module 13)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: down
+pcb: "board.kicad_pcb"
+step: "board.step"
+code: "enclosure.py\n(build123d)"
+out: "enclosure.stl\n+ enclosure.step"
+slicer: "Bambu Studio or\nOrcaSlicer (--slice)"
+gcode: "3MF with\nG-code"
+printer: "Bambu Lab P2S\n(SD card)"
+pcb -> step: "kicad-cli pcb\nexport step"
+step -> code: import_step
+code -> out: "export_stl\nexport_step"
+out -> slicer -> gcode -> printer
