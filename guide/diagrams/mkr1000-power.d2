@@ -1,0 +1,24 @@
+# MKR1000 power path (source: ABX00004 schematic, sheet 2)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: right
+usb: "USB micro-B\nVBUS 5 V"
+vin: "VIN pin\n5 V"
+inputs: "Input switches\n(P-MOSFETs)"
+rail5: "+5 V rail\n(5V pin)"
+charger: "MCP73830\nLiPo charger"
+led: "Orange LED"
+bat: "LiPo cell\n(JST 2-pin)"
+path: "Power-path switch\n+5 V or battery"
+ldo: "3.3 V LDO"
+out: "3.3 V rail\nmodule + 3V3 pin"
+usb -> inputs
+vin -> inputs
+inputs -> rail5
+rail5 -> charger
+charger -> led: STAT
+charger -> bat: charge
+rail5 -> path
+bat -> path
+path -> ldo -> out

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Build each guide markdown as a PDF without modifying the source files.
-# Pipeline: <guide>.md -> sed (normalise unicode) -> pandoc -> PDF
+# Pipeline: <guide>.md -> sed (normalise unicode, .svg -> .pdf images)
+#           -> pandoc -> PDF
 #
 # Only pdflatex is available on this machine (no xelatex/lualatex), so the
 # sed pass substitutes the unicode characters pdflatex's default fonts
@@ -13,9 +14,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Guides: SRC_BASENAME : TITLE
 declare -a GUIDES=(
-    "README:Bare-metal MKR1000: a self-guided course"
-    "rtos:Adding an RTOS to your MKR1000: a self-guided course"
-    "linux:Embedded Linux and Yocto: a self-guided course"
+    "mkr1000-baremetal-course:Bare-metal MKR1000: a self-guided course"
+    "mkr1000-rtos-course:Adding an RTOS to your MKR1000: a self-guided course"
+    "mkr1000-linux-yocto-course:Embedded Linux and Yocto: a self-guided course"
 )
 
 normalise() {
@@ -47,22 +48,54 @@ normalise() {
         -e 's/\xe2\x94\xac/+/g' \
         -e 's/\xe2\x94\xb4/+/g' \
         -e 's/\xe2\x94\xbc/+/g' \
+        -e 's#(diagrams/\([^)]*\)\.svg)#(diagrams/build/\1.pdf)#g' \
         "$1"
+}
+
+# Diagrams -> diagrams/*.svg (committed, shown by Markdown viewers)
+#          -> diagrams/build/*.pdf (vector images for pdflatex).
+#   *.d2  block diagrams and flows, rendered with d2
+#   *.py  circuit schematics, schemdraw scripts that write the SVG path given
+#         as their first argument; run with $SCHEMDRAW_PYTHON (default python3)
+# d2 must measure text with the font that inkscape falls back to, because
+# inkscape ignores the font d2 embeds in the SVG; otherwise text overflows
+# its boxes in the PDF.
+render_diagrams() {
+    local dir="${HERE}/diagrams"
+    local -a fonts=()
+    if command -v fc-match >/dev/null; then
+        fonts=(--font-regular "$(fc-match -f '%{file}' sans-serif)"
+               --font-bold "$(fc-match -f '%{file}' sans-serif:bold)"
+               --font-italic "$(fc-match -f '%{file}' sans-serif:italic)")
+    fi
+    mkdir -p "${dir}/build"
+    local src svg pdf
+    for src in "${dir}"/*.d2; do
+        svg="${src%.d2}.svg"
+        if [[ "${src}" -nt "${svg}" ]]; then
+            d2 --layout elk "${fonts[@]}" "${src}" "${svg}" >/dev/null 2>&1
+        fi
+    done
+    for src in "${dir}"/*.py; do
+        [[ -e "${src}" ]] || continue
+        svg="${src%.py}.svg"
+        if [[ "${src}" -nt "${svg}" ]]; then
+            "${SCHEMDRAW_PYTHON:-python3}" "${src}" "${svg}"
+        fi
+    done
+    for svg in "${dir}"/*.svg; do
+        pdf="${dir}/build/$(basename "${svg%.svg}").pdf"
+        if [[ "${svg}" -nt "${pdf}" ]]; then
+            inkscape "${svg}" --export-type=pdf --export-filename="${pdf}" 2>/dev/null
+        fi
+    done
 }
 
 build_one() {
     local base="$1"
     local title="$2"
     local src="${HERE}/${base}.md"
-    local outname
-
-    case "${base}" in
-        README) outname="mkr1000-baremetal-course.pdf" ;;
-        rtos)   outname="mkr1000-rtos-course.pdf" ;;
-        linux)  outname="mkr1000-linux-yocto-course.pdf" ;;
-        *)      outname="${base}.pdf" ;;
-    esac
-    local out="${HERE}/${outname}"
+    local out="${HERE}/${base}.pdf"
 
     if [[ ! -f "${src}" ]]; then
         echo "skip: ${src} not found" >&2
@@ -74,6 +107,9 @@ build_one() {
         --from markdown-smart \
         --to pdf \
         --pdf-engine=pdflatex \
+        --resource-path="${HERE}" \
+        --lua-filter="${HERE}/breakable-code.lua" \
+        -V 'header-includes=\usepackage{float}\floatplacement{figure}{H}' \
         --toc \
         --toc-depth=2 \
         --number-sections \
@@ -89,6 +125,8 @@ build_one() {
 
     echo "Wrote ${out}"
 }
+
+render_diagrams
 
 # If args given, build only those bases; otherwise build all.
 if (( $# > 0 )); then

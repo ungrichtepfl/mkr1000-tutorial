@@ -1,0 +1,22 @@
+# What BitBake does for one image (Linux course 10.2)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: down
+image: "image recipe (e.g. core-image-minimal)"
+deps: "dependency tree: every recipe needed"
+tasks: "for each recipe" {
+  grid-rows: 2
+  f: do_fetch
+  u: do_unpack
+  p: do_patch
+  c: do_configure
+  w: "do_package_write_<format>"
+  k: do_package
+  i: do_install
+  m: do_compile
+  f -> u -> p -> c -> m -> i -> k -> w
+}
+out: "root filesystem + image files (Pi: .wic.bz2)"
+image -> deps -> tasks
+tasks -> out

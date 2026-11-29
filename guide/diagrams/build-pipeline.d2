@@ -1,0 +1,29 @@
+# From source files to flash
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: right
+src: "Sources" {
+  c: "main.c"
+  s: "startup.S"
+}
+cc: "arm-none-eabi-gcc\n(compile / assemble)"
+obj: ".o files"
+ld: "linker (ld)"
+script: "linker script\n+ specs file"
+elf: ".elf\ncode + addresses\n+ symbols + debug info"
+objcopy: "objcopy"
+bin: ".bin\nraw bytes, no addresses"
+hex: ".hex\nbytes + addresses"
+bossac: "bossac\n(USB, bootloader)"
+ocd: "OpenOCD / GDB\n(SWD probe)"
+src.c -> cc
+src.s -> cc
+cc -> obj -> ld -> elf
+script -> ld
+elf -> objcopy
+objcopy -> bin
+objcopy -> hex
+bin -> bossac
+elf -> ocd
+hex -> ocd: {style.stroke-dash: 3}

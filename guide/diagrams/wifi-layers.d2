@@ -1,0 +1,13 @@
+# Software layers for the WiFi server (Module 14)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: right
+app: "Your application\n(HTTP server, LED control)"
+drv: "WINC1500 host driver\n(Microchip, vendored: sockets, m2m_wifi_*)"
+bsp: "bsp_samd21.c\n(platform layer you write)"
+hal: "Your HAL\nspi, gpio, systick, nvic"
+regs: "SAMD21 registers\nSERCOM (SPI), PORT, EIC"
+winc: "ATWINC1500 chip\nown CPU + firmware: WiFi, TCP/IP"
+app -> drv -> bsp -> hal -> regs
+regs <-> winc: "SPI + CS, RESET, IRQ"

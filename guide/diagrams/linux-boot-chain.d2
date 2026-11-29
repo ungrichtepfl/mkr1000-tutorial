@@ -1,0 +1,13 @@
+# Generic embedded Linux boot chain (Linux course 1.2)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: right
+rom: "On-chip ROM\nbootloader\n(factory)"
+spl: "First-stage loader\nfrom boot media\n(e.g. U-Boot SPL)"
+bl: "Second-stage\nbootloader\n(U-Boot, GRUB)"
+kernel: "Linux kernel\n(zImage / Image)"
+rootfs: "initramfs /\nroot filesystem"
+init: "init\n(systemd, SysV,\nBusyBox init)"
+user: "user space:\ngetty, daemons,\nyour application"
+rom -> spl -> bl -> kernel -> rootfs -> init -> user

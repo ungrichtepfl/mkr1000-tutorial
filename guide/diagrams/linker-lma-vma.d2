@@ -1,0 +1,20 @@
+# Where .data is stored (LMA) and where it lives at runtime (VMA)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+grid-columns: 3
+grid-gap: 0
+flash: "FLASH (stored)" {
+  grid-rows: 3
+  grid-gap: 0
+  vec: ".isr_vector  (0x2000)"
+  text: ".text"
+  copy: "copy of .data  (LMA)"
+}
+gap: "startup copies\n.data  -->" {style.stroke: "#FFFFFF"; style.fill: "#FFFFFF"}
+ram: "RAM (runtime)" {
+  grid-rows: 2
+  grid-gap: 0
+  data: ".data  (VMA, 0x20000000)"
+  bss: ".bss  (zeroed by startup)"
+}

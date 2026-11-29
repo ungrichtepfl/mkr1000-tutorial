@@ -1,0 +1,16 @@
+# SAMD21 clock path for 48 MHz (Module 11 recipe)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: right
+xosc: "XOSC32K\n32.768 kHz crystal"
+gclk1: "GCLK1\n(generator)"
+dfll: "DFLL48M\nclosed loop"
+gclk0: "GCLK0\n(main generator)"
+pm: "PM\nCPU / AHB / APB clocks"
+osc8m: "OSC8M + prescaler\n(after reset)"
+xosc -> gclk1
+gclk1 -> dfll: "reference"
+dfll -> gclk0
+gclk0 -> pm
+osc8m -> gclk0: "reset default" {style.stroke-dash: 3}

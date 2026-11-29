@@ -1,0 +1,20 @@
+# How a task switch happens on Cortex-M0+ (FreeRTOS ARM_CM0 port)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: down
+sources: "Switch requests" {
+  tick: "SysTick ISR\n(delay expired)"
+  isr: "Other ISR\nportYIELD_FROM_ISR"
+  task: "Task yields\nor blocks"
+}
+pend: "PENDSVSET bit set in ICSR"
+pendsv: "PendSV handler (lowest priority, runs when no other ISR is active)" {
+  save: "push R4-R11 onto the old\ntask stack (PSP),\nstore PSP in its TCB"
+  pick: "vTaskSwitchContext()\npicks the next task"
+  load: "load PSP from the new TCB,\npop R4-R11"
+  save -> pick -> load
+}
+ret: "exception return: hardware pops R0-R3, R12, LR, PC, xPSR -> new task runs"
+sources -> pend -> pendsv
+pendsv -> ret

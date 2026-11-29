@@ -1,0 +1,25 @@
+# Interrupt-driven UART with stream buffers (RTOS Module 10)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: right
+tx: "TX path" {
+  direction: right
+  task: "Task\nuart_puts()"
+  sb: "TX stream buffer"
+  isr: "TX ISR\n(data register empty)"
+  hw: "SERCOM5 DATA\nTX pin"
+  task -> sb: "send\n(blocks if full)"
+  sb -> isr: "receive FromISR"
+  isr -> hw: "1 byte"
+}
+rx: "RX path" {
+  direction: right
+  hw: "RX pin\nSERCOM5 DATA"
+  isr: "RX ISR\n(byte received)"
+  sb: "RX stream buffer"
+  task: "Task\nuart_getc()"
+  hw -> isr
+  isr -> sb: "send FromISR"
+  sb -> task: "receive\n(blocks if empty)"
+}

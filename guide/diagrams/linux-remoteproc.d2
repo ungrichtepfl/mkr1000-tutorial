@@ -1,0 +1,22 @@
+# remoteproc and rpmsg on a heterogeneous SoC (Linux course 5.1, 5.4)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: right
+linux: "Cortex-A cores: Linux" {
+  fw: "/lib/firmware/\nblink-m4.elf"
+  rproc: "remoteproc driver"
+  sysfs: "/sys/class/remoteproc/\nremoteprocN/{firmware,state}"
+  rpmsg: "rpmsg\n(e.g. /dev/ttyRPMSG0)"
+  sysfs -> rproc: "start / stop"
+  fw -> rproc: "load ELF"
+}
+shm: "shared memory\nvirtio rings"
+m4: "Cortex-M core" {
+  app: "your firmware\n+ resource table"
+  oa: "OpenAMP\n(rpmsg side)"
+  app <-> oa
+}
+linux.rproc -> m4.app: "copy image into M-core memory,\nrelease from reset"
+linux.rpmsg <-> shm
+shm <-> m4.oa

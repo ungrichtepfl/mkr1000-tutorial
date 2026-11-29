@@ -1,0 +1,16 @@
+# Pairing a Linux SBC with the MKR1000 (Linux course Module 4)
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+direction: right
+pi: "Raspberry Pi 4\n(Linux)" {
+  app: "your app"
+  net: "WiFi / Ethernet"
+  ui: "storage, UI"
+}
+mkr: "MKR1000\n(SAMD21)" {
+  fw: "bare metal / FreeRTOS"
+  io: "real-time I/O"
+  wifi: "ATWINC1500 WiFi"
+}
+pi <-> mkr: "UART, I2C or SPI wires\n3.3 V logic, common GND"
