@@ -20,21 +20,25 @@ SECTIONS
   {
     . = ALIGN(4);
     *(.text*)
+    . = ALIGN(4);
+  } > FLASH
+
+  .rodata : /* can stay in FLASH as read-only */
+  {
+    . = ALIGN(4);
     *(.rodata*)
     . = ALIGN(4);
   } > FLASH
   
-  _etext = .;     /* end of of code */
-
-  .data : AT(_etext) /* VMA in RAM and LMA just after .text */
+  .data :
   {
     . = ALIGN(4);
     _sdata = .;
     *(.data*)
     . = ALIGN(4);
     _edata = .;
-    _sidata = LOADADDR(.data); /* the LMA of .data */
-  } > RAM
+  } > RAM AT> FLASH  /* VMA in RAM and LMA in FLASH */
+  _sidata = LOADADDR(.data); /* the LMA of .data */
 
   .bss : 
   {
@@ -48,7 +52,7 @@ SECTIONS
 
   .user_heap_stack : 
   {
-    . = ALIGN(4);
+    . = ALIGN(8);
     . = . + 0x400; /* at least 1 kiB of stack & heap */
   } > RAM
 }
