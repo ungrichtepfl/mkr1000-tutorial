@@ -1,7 +1,7 @@
 ENTRY(Reset_Handler)
 
 MEMORY {
-  FLASH (rx)  : ORIGIN = /* NVM Start */ 0x00000000 + /* Bootloader Size */ 0x00002000 , LENGTH = /* Total Main NVM */ 0x00040000 - /* Bootloader Size */ 0x00002000 
+  FLASH (rx)  : ORIGIN = /* NVM Start */ 0x00000000 + BOOTLOADER_SIZE , LENGTH = /* Total Main NVM */ 0x00040000 - BOOTLOADER_SIZE
   RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 0x00008000
 } 
 _start_flash   =  ORIGIN(FLASH);                                                                                               
@@ -39,7 +39,7 @@ SECTIONS
     . = ALIGN(4);
     _end_data = .;
   } > RAM AT> FLASH  /* VMA in RAM and LMA in FLASH */
-  _sidata = LOADADDR(.data); /* the LMA of .data */
+  _start_data_flash = LOADADDR(.data); /* the LMA of .data */
 
   .bss : 
   {

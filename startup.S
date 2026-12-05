@@ -26,16 +26,62 @@
 .thumb_func
 .global Reset_Handler
 Reset_Handler:
+    bl Set_Vtor
+    bl Set_Msp
+    bl Copy_Data
+    bl Set_Bss
+	bl system_init
+	bl main
+	b  .
+
+.text
+.thumb_func
+Set_Bss:
+    ldr r0, =_start_bss
+    ldr r1, =_end_bss
+    movs r2, #0
+bss_loop:
+    cmp r0, r1
+    bhs bss_done
+    str r2, [r0]
+    adds r0, r0, #4  @ Incrementing by 4 moves by 1 word
+    b bss_loop
+bss_done:
+    bx lr
+
+.text
+.thumb_func
+Copy_Data:
+    ldr r0, =_start_data
+    ldr r1, =_end_data
+    ldr r2, =_start_data_flash
+data_loop:
+    cmp  r0, r1
+    bhs  data_done
+    ldr r3, [r2]
+    str r3, [r0]
+    adds r0, r0, #4
+    adds r2, r2, #4
+    b data_loop
+data_done:
+    bx lr
+
+.text
+.thumb_func
+Set_Msp:
+    ldr r0, =_end_flash
+    msr msp, r0         @ Set the main stack pointer (MSP)
+    isb
+    bx lr
+
+.text
+.thumb_func
+Set_Vtor:
     ldr r0, =_start_flash
     ldr r1, =_address_vtor
     str r0, [r1]        @ Set VTOR to the correct offset (does not start at address 0)
     dsb
-    ldr r0, =_end_flash
-    msr msp, r0         @ Set the main stack pointer (MSP)
-    isb
-	bl system_init
-	bl main
-	b  .
+    bx lr
 
 .thumb_func
 .weak system_init
