@@ -1,12 +1,20 @@
 #include <stdint.h>
 
-#define MHZ(x) (x * 1000000)
-
-#define CLOCK_AFTER_RESET_HZ MHZ(1)
+#define MHZ(x) ((x) * 1000000u)
 
 #define REG(start, x, type) (*(volatile type *)((start) + (x)))
 #define REG32(start, x) REG(start, x, uint32_t)
 #define REG8(start, x) REG(start, x, uint8_t)
+
+#define SYSCTRL (0x40000800u)
+#define SYSCTRL_REG(x) REG32(SYSCTRL, x)
+
+#define OSC8M SYSCTRL_REG(0x20u)
+#define OSC8M_PRESC_VALUE (0x3u) // prescaled by 8
+#define OSC8M_MAX_HZ MHZ(8u)
+#define OSC8M_CONFIGURED_HZ (OSC8M_MAX_HZ >> OSC8M_PRESC_VALUE)
+
+_Static_assert(OSC8M_PRESC_VALUE <= 3u, "OSC8M PRESC has only 2 bits");
 
 #define DSU (0x41002000u)
 #define DSU_REG(x) REG32(DSU, x)
@@ -122,29 +130,44 @@
 #define SYSTICK_MIN (0x00000001u)
 #define SYSTICK_MAX (0x00FFFFFFu)
 
-void SysTick_Handler(void) { GREEN_LED_TOGGLE; }
+static void trigger_systick_exception_every_ms(uint32_t ms) {
+  if (ms == 0)
+    return;
 
-void trigger_systick_exception_every_pct(uint8_t percent) {
-  percent = percent > 100 ? 100 : percent;
+  const uint32_t cpu_presc = PM_CPUSEL & 0x7u;
+  // OSC8M feeds the CPU clock
+  uint32_t value = ((OSC8M_CONFIGURED_HZ / 1000u * ms) >> cpu_presc) -
+                   1u; // -1u because it counts N-1 to 0 = N ticks
+  if (value > SYSTICK_MAX)
+    value = SYSTICK_MAX;
+  if (value < SYSTICK_MIN)
+    value = SYSTICK_MIN;
 
-  const uint32_t value =
-      SYSTICK_MIN + (SYSTICK_MAX - SYSTICK_MIN) / 100u * (uint32_t)percent;
-
-  SYST_RVR = (SYST_RVR & ~SYSTICK_MAX) | value;
+  SYST_RVR = (SYST_RVR & ~SYSTICK_MAX) | value; // Set the reload register
+  SYST_CVR = (SYST_CVR & ~SYSTICK_MAX); // Set the current value register to 0;
+  SYST_CSR |= (1u << 1);                // Enable Systick Exception
 }
 
-void enable_systick(void) {
-  trigger_systick_exception_every_pct(10);
+static void enable_systick(void) {
   SYST_CSR = 0;
   SYST_CSR |= (1u << 0); // Enable Counter
-  SYST_CSR |= (1u << 1); // Enable Systick Exception
   SYST_CSR |= (1u << 2); // Select CLK_CPU
 }
 
+static void init_osc8m(void) {
+  OSC8M = (OSC8M & ~(3u << 8u)) | (OSC8M_PRESC_VALUE << 8u);
+}
+
+void SysTick_Handler(void) { GREEN_LED_TOGGLE; }
+
 int main(void) {
+  init_osc8m();
+
   uint32_t did = DSU_DID;
   uint32_t revision = (did >> 8u) & 0xFu;
+
   enable_systick();
+  trigger_systick_exception_every_ms(500);
   SET_PA_OUT(GREEN_LED_PORT);
 
   for (;;) {
