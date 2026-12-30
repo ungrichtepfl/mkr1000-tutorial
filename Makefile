@@ -1,5 +1,6 @@
+MAKEFLAGS += --warn-undefined-variables
 SHELL := /bin/bash
-.SHELLFLAGS := -o pipefail -c
+.SHELLFLAGS := -u -o pipefail -c
 
 .EXTRA_PREREQS := Makefile
 
@@ -8,14 +9,18 @@ BUILD_DIR := ./build
 SPECS_FILE := ./mkr1000.specs
 LINKER_SCRIPT_SRC := ./mkr1000.ld.S
 LINKER_SCRIPT := ${BUILD_DIR}/mkr1000.ld
+
 ARMGGC_ROOT := /opt/arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-eabi
 SYSROOT := ${ARMGGC_ROOT}/arm_none_eabi
-ARM_FLAGS := -mcpu=cortex-m0plus
 CC_BIN := ${ARMGGC_ROOT}/bin
 CC := ${CC_BIN}/arm-none-eabi-gcc --sysroot=${SYSROOT}
 OBJCOPY := ${CC_BIN}/arm-none-eabi-objcopy
-CFLAGS := ${ARM_FLAGS} -MMD -MP -ffreestanding
+
+CSTANDART := gnu23
+ARM_FLAGS := -mcpu=cortex-m0plus
+CFLAGS := ${ARM_FLAGS} -std=${CSTANDART} -MMD -MP -ffreestanding
 LD_FLAGS := ${ARM_FLAGS} --specs=${SPECS_FILE} -T ${LINKER_SCRIPT}
+
 FIRMWARE_ELF := ${BUILD_DIR}/main.elf
 FIRMWARE_BIN := ${BUILD_DIR}/main.bin
 

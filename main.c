@@ -1,6 +1,6 @@
 #include <stdint.h>
 
-#define MHZ(x) ((x) * 1000000u)
+#define MHz(x) ((x) * 1'000'000u)
 
 #define REG(start, x, type) (*(volatile type *)((start) + (x)))
 #define REG32(start, x) REG(start, x, uint32_t)
@@ -10,18 +10,18 @@
 #define SYSCTRL_REG(x) REG32(SYSCTRL, x)
 
 #define OSC8M SYSCTRL_REG(0x20u)
-#define OSC8M_PRESC_VALUE (0x3u) // prescaled by 8
-#define OSC8M_MAX_HZ MHZ(8u)
+#define OSC8M_MAX_HZ MHz(8u)
+#define OSC8M_PRESC_VALUE (0x3u) // prescaled by 8 so we should be at 1MHz
 #define OSC8M_CONFIGURED_HZ (OSC8M_MAX_HZ >> OSC8M_PRESC_VALUE)
 
-_Static_assert(OSC8M_PRESC_VALUE <= 3u, "OSC8M PRESC has only 2 bits");
+static_assert(OSC8M_PRESC_VALUE <= 3u, "OSC8M PRESC has only 2 bits");
 
-#define DSU (0x41002000u)
+#define DSU (0x4100'2000u)
 #define DSU_REG(x) REG32(DSU, x)
 
 #define DSU_DID DSU_REG(0x18u)
 
-#define PM (0x40000400u)
+#define PM (0x4000'0400u)
 #define PM_REG8(x) REG8(PM, x)
 #define PM_REG32(x) REG32(PM, x)
 
@@ -113,12 +113,6 @@ _Static_assert(OSC8M_PRESC_VALUE <= 3u, "OSC8M PRESC has only 2 bits");
 #define SET_PB_LOW(x) (PB_OUTCLR = (1u << x))
 #define SET_PB_TGL(x) (PB_OUTTGL = (1u << x))
 
-#define GREEN_LED_PORT (20u)
-
-#define GREEN_LED_ON SET_PA_HIGH(GREEN_LED_PORT)
-#define GREEN_LED_OFF SET_PA_LOW(GREEN_LED_PORT)
-#define GREEN_LED_TOGGLE SET_PA_TGL(GREEN_LED_PORT)
-
 #define SYSTICK (0xE000E000u)
 #define SYSTICK_REG32(x) REG32(SYSTICK, x)
 
@@ -130,7 +124,17 @@ _Static_assert(OSC8M_PRESC_VALUE <= 3u, "OSC8M PRESC has only 2 bits");
 #define SYSTICK_MIN (0x00000001u)
 #define SYSTICK_MAX (0x00FFFFFFu)
 
-static void trigger_systick_exception_every_ms(uint32_t ms) {
+#define GREEN_LED_PORT (20u)
+
+#define GREEN_LED_ON SET_PA_HIGH(GREEN_LED_PORT)
+#define GREEN_LED_OFF SET_PA_LOW(GREEN_LED_PORT)
+#define GREEN_LED_TOGGLE SET_PA_TGL(GREEN_LED_PORT)
+
+#define SYSTICK_PERIOD_MS (1u)
+static volatile uint32_t _systick_ms = 0;
+void SysTick_Handler(void) { _systick_ms += SYSTICK_PERIOD_MS; }
+
+static void trigger_systick_exception_every_ms(const uint32_t ms) {
   if (ms == 0)
     return;
 
@@ -155,10 +159,18 @@ static void enable_systick(void) {
 }
 
 static void init_osc8m(void) {
-  OSC8M = (OSC8M & ~(3u << 8u)) | (OSC8M_PRESC_VALUE << 8u);
+  OSC8M = (OSC8M & ~(0x3u << 8u))      // zero the prescale bits
+          | (OSC8M_PRESC_VALUE << 8u); // set the prescaler
 }
 
-void SysTick_Handler(void) { GREEN_LED_TOGGLE; }
+static void delay_ms(const uint32_t ms) {
+  const uint32_t start = _systick_ms;
+  const uint8_t previous_sleep = PM_SLEEP;
+  PM_SLEEP = 2u;
+  while (_systick_ms - start < ms)
+    __asm volatile("wfi"); // sleep until next systick (or other interrupt)
+  PM_SLEEP = previous_sleep;
+}
 
 int main(void) {
   init_osc8m();
@@ -167,9 +179,12 @@ int main(void) {
   uint32_t revision = (did >> 8u) & 0xFu;
 
   enable_systick();
-  trigger_systick_exception_every_ms(500);
+  trigger_systick_exception_every_ms(SYSTICK_PERIOD_MS);
   SET_PA_OUT(GREEN_LED_PORT);
 
+  GREEN_LED_ON;
   for (;;) {
+    delay_ms(500);
+    GREEN_LED_TOGGLE;
   }
 }
